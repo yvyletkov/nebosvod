@@ -2,38 +2,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm">
   <rect width="210" height="297" fill="#ffffff"/>
   <rect x="10" y="10" width="16" height="16" fill="#000"/>
-  <rect x="12.667" y="15.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="20.667" y="12.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="15.333" y="15.333" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="20.667" y="15.333" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="12.667" y="18.000" width="2.667" height="2.667" fill="#fff"/>
   <rect x="18.000" y="18.000" width="2.667" height="2.667" fill="#fff"/>
   <rect x="20.667" y="18.000" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="15.333" y="20.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="18.000" y="20.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="184" y="10" width="16" height="16" fill="#000"/>
-  <rect x="186.667" y="15.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="194.667" y="12.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="189.333" y="15.333" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="194.667" y="15.333" width="2.667" height="2.667" fill="#fff"/>
   <rect x="186.667" y="18.000" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="189.333" y="18.000" width="2.667" height="2.667" fill="#fff"/>
   <rect x="194.667" y="18.000" width="2.667" height="2.667" fill="#fff"/>
   <rect x="186.667" y="20.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="189.333" y="20.667" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="192.000" y="20.667" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="194.667" y="20.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="10" y="271" width="16" height="16" fill="#000"/>
   <rect x="20.667" y="273.667" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="12.667" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="15.333" y="276.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="20.667" y="276.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="15.333" y="279.000" width="2.667" height="2.667" fill="#fff"/>
   <rect x="18.000" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="20.667" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="12.667" y="281.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="15.333" y="281.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="18.000" y="281.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="20.667" y="281.667" width="2.667" height="2.667" fill="#fff"/>
   <rect x="184" y="271" width="16" height="16" fill="#000"/>
   <rect x="194.667" y="273.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="189.333" y="276.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="192.000" y="276.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="194.667" y="276.333" width="2.667" height="2.667" fill="#fff"/>
   <rect x="186.667" y="279.000" width="2.667" height="2.667" fill="#fff"/>
-  <rect x="189.333" y="279.000" width="2.667" height="2.667" fill="#fff"/>
   <rect x="194.667" y="279.000" width="2.667" height="2.667" fill="#fff"/>
   <rect x="186.667" y="281.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="192.000" y="281.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="194.667" y="281.667" width="2.667" height="2.667" fill="#fff"/>
   <text x="105" y="20" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД</text>
   <text x="105" y="26.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.4" fill="#64748b">Обратная сторона звезды • Ответь на вопросы печатными или аккуратными буквами</text>
   <rect x="24" y="34" width="162" height="19" rx="3" fill="none" stroke="#94a3b8" stroke-width="0.5"/>

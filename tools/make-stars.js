@@ -312,24 +312,31 @@ function buildBackSVG(markers) {
 `;
 }
 
-// ── Вариант 2: Большая толстая двусторонняя звезда (симметрична для двусторонней печати!) ──
-function buildFatStarPair() {
-  // Центрирована строго по центру листа (x=105, y=148.5), чтобы при двусторонней печати
-  // по длинному краю лицевой и оборотный контуры совпали миллиметр в миллиметр!
-  const fatContour = mapContourToBox(fatStarNorm(), { x0: 8, x1: 202, y0: 46, y1: 251 }, 0);
+// ── Вариант 2: Большая толстая двусторонняя звезда (с угловыми метками: сфоткал → вырезал!) ──
+function buildFatStarPair(frontMarkers, backMarkers) {
+  // Строго симметрична по центру листа (x=105, y=148.5) и не задевает угловые метки (y: 34..263)
+  const fatContour = mapContourToBox(fatStarNorm(), { x0: 12, x1: 198, y0: 34, y1: 263 }, 0);
   const d = fatContour.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0]},${p[1]}`).join(' ') + ' Z';
+
+  const frontCorners = Object.entries(SHEET.markerPositions)
+    .map(([c, [mx, my]]) => renderMarkerSVG(frontMarkers[c], mx, my, SHEET.marker.size))
+    .join('\n  ');
+  const backCorners = Object.entries(SHEET.markerPositions)
+    .map(([c, [mx, my]]) => renderMarkerSVG(backMarkers[c], mx, my, SHEET.marker.size))
+    .join('\n  ');
 
   const frontSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET.w} ${SHEET.h}" width="${SHEET.w}mm" height="${SHEET.h}mm">
   <rect width="${SHEET.w}" height="${SHEET.h}" fill="#ffffff"/>
-  <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД • Вариант для вырезания</text>
-  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" fill="#64748b">Лицевая сторона • Раскрась звезду, напиши имя и вырежи по контуру</text>
-  <path d="${d}" fill="none" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
-  <text x="105" y="278" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.1" fill="#94a3b8">Печатайте двусторонне (переворот по длинному краю) — анкета окажется ровно сзади звезды</text>
+  ${frontCorners}
+  <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД</text>
+  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.2" fill="#64748b">Толстая звезда • Лицевая сторона</text>
+  <path d="${d}" fill="none" stroke="#94a3b8" stroke-width="1.15" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
+  <text x="105" y="274" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.1" fill="#64748b">1) Раскрась и напиши имя  2) Сфотографируй лист с метками  3) Вырежи звезду</text>
+  <text x="105" y="280" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="2.8" fill="#94a3b8">Для двусторонней печати включите переворот по длинному краю</text>
 </svg>
 `;
 
-  // Вопросы аккуратно вписаны внутрь толстой звезды (x: 56..154, y: 88..214)
   const insideQuestions = [
     { q: '1. Любимая игра:', y: 112, x0: 54, x1: 156 },
     { q: '2. Любимый фильм / мультфильм:', y: 129, x0: 52, x1: 158 },
@@ -346,13 +353,15 @@ function buildFatStarPair() {
   const backSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET.w} ${SHEET.h}" width="${SHEET.w}mm" height="${SHEET.h}mm">
   <rect width="${SHEET.w}" height="${SHEET.h}" fill="#ffffff"/>
-  <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД • Вариант для вырезания</text>
-  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" fill="#64748b">Обратная сторона звезды • Заполни ответы внутри и вырежи по пунктиру</text>
-  <path d="${d}" fill="none" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
+  ${backCorners}
+  <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД</text>
+  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.2" fill="#64748b">Толстая звезда • Обратная сторона (анкета внутри)</text>
+  <path d="${d}" fill="none" stroke="#94a3b8" stroke-width="1.15" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
   <text x="105" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.8" font-weight="700" fill="#0f172a">Имя:</text>
   <line x1="76" y1="100" x2="134" y2="100" stroke="#94a3b8" stroke-width="0.45"/>
   ${insideSvg}
-  <text x="105" y="278" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.1" fill="#94a3b8">Положите вырезанную звезду на однотонный стол при фотографировании</text>
+  <text x="105" y="274" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.1" fill="#64748b">Заполни ответы внутри, сфотографируй лист с 4 метками, потом вырежи звезду</text>
+  <text x="105" y="280" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="2.8" fill="#94a3b8">Все 4 чёрных квадрата должны быть целиком в кадре</text>
 </svg>
 `;
 
@@ -361,7 +370,7 @@ function buildFatStarPair() {
 
 function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const codes = generateCodes(TEMPLATES.length * 4);
+  const codes = generateCodes((TEMPLATES.length + 2) * 4);
   const manifest = { sheet: SHEET, questions: QUESTIONS, templates: [] };
 
   TEMPLATES.forEach((tpl, idx) => {
@@ -396,8 +405,21 @@ function main() {
     });
   });
 
-  // Вариант 2: Двусторонняя толстая звезда
-  const fat = buildFatStarPair();
+  // Вариант 2: Двусторонняя толстая звезда с угловыми метками
+  const baseIdx = TEMPLATES.length * 4;
+  const fatFrontMarkers = {
+    tl: codes[baseIdx],
+    tr: codes[baseIdx + 1],
+    bl: codes[baseIdx + 2],
+    br: codes[baseIdx + 3]
+  };
+  const fatBackMarkers = {
+    tl: codes[baseIdx + 4],
+    tr: codes[baseIdx + 5],
+    bl: codes[baseIdx + 6],
+    br: codes[baseIdx + 7]
+  };
+  const fat = buildFatStarPair(fatFrontMarkers, fatBackMarkers);
   fs.writeFileSync(path.join(OUT, 'fat-star-front.svg'), fat.frontSvg, 'utf8');
   fs.writeFileSync(path.join(OUT, 'fat-star-back.svg'), fat.backSvg, 'utf8');
   const fatBbox = bboxOf(fat.fatContour);
@@ -406,11 +428,10 @@ function main() {
       id: 'fat-star-front',
       variant: 2,
       side: 'front',
-      cutoutOnly: true,
-      title: 'Толстая звезда — Лицо (под вырезание)',
-      subtitle: 'Большая звезда для двусторонней печати и вырезания ножницами',
+      title: 'Толстая звезда — Лицо (с метками)',
+      subtitle: 'Раскрась и сфотографируй по меткам, затем вырежи ножницами по пунктиру',
       svgUrl: '/assets/templates/fat-star-front.svg',
-      markers: null,
+      markers: fatFrontMarkers,
       contourMM: fat.fatContour,
       bboxMM: fatBbox
     },
@@ -418,11 +439,10 @@ function main() {
       id: 'fat-star-back',
       variant: 2,
       side: 'back',
-      cutoutOnly: true,
-      title: 'Толстая звезда — Оборот (анкета внутри)',
+      title: 'Толстая звезда — Оборот (анкета внутри, с метками)',
       subtitle: 'Совмещается с лицевой стороной при двусторонней печати',
       svgUrl: '/assets/templates/fat-star-back.svg',
-      markers: null,
+      markers: fatBackMarkers,
       contourMM: fat.fatContour,
       bboxMM: fatBbox
     }
