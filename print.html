@@ -27,28 +27,51 @@
   }
   .top {
     position: sticky; top: 0; z-index: 10;
-    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     padding: 14px 22px;
-    background: rgba(7, 13, 31, 0.9);
+    background: rgba(7, 13, 31, 0.92);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--line);
   }
-  .top h1 { font-size: 17px; margin: 0; flex: 1 1 240px; letter-spacing: .02em; }
+  .top h1 { font-size: 17px; margin: 0; flex: 1 1 220px; letter-spacing: .02em; }
   .top a, .top button {
     font: inherit; font-size: 13px; font-weight: 600;
-    border-radius: 10px; padding: 8px 14px; text-decoration: none; cursor: pointer;
+    border-radius: 10px; padding: 8px 13px; text-decoration: none; cursor: pointer;
   }
   .btn-ghost {
     color: var(--muted); border: 1px solid var(--line); background: transparent;
   }
   .btn-ghost:hover { color: var(--ink); border-color: rgba(148,184,255,.4); }
   .btn-pdf {
-    color: var(--gold); border: 1px solid rgba(252,211,77,.45); background: rgba(252,211,77,.08);
+    color: var(--gold); border: 1px solid rgba(252,211,77,.45); background: rgba(252,211,77,.10);
   }
   .btn-primary {
     color: #061124; border: 0; background: linear-gradient(135deg, #7dd3fc, #c4b5fd);
   }
   .wrap { max-width: 860px; margin: 0 auto; padding: 24px 18px 60px; }
+
+  .tabs {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .tab-btn {
+    flex: 1 1 250px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    text-align: left;
+    transition: all .2s;
+  }
+  .tab-btn strong { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+  .tab-btn small { font-size: 12.5px; }
+  .tab-btn.active {
+    border-color: var(--accent);
+    background: rgba(22, 42, 86, 0.92);
+    box-shadow: 0 8px 24px rgba(125, 211, 252, 0.14);
+  }
+
   .note {
     background: var(--card); border: 1px solid var(--line); border-radius: 14px;
     padding: 14px 18px; margin: 0 0 24px; color: var(--muted); font-size: 14px;
@@ -75,16 +98,11 @@
     box-shadow: 0 12px 36px rgba(0,0,0,.45);
   }
 
-  body.embed { background: none; }
-  body.embed .top { position: static; background: none; border: 0; padding: 4px 0 10px; }
-  body.embed .btn-home { display: none; }
-  body.embed .wrap { padding: 8px 0 16px; }
-
   @media print {
     @page { size: A4 portrait; margin: 0; }
-    html, body, body.embed { margin: 0; padding: 0; background: #fff; }
-    .top, .bar, .note { display: none; }
-    .wrap, body.embed .wrap { max-width: none; margin: 0; padding: 0; }
+    html, body { margin: 0; padding: 0; background: #fff; }
+    .top, .tabs, .bar, .note { display: none; }
+    .wrap { max-width: none; margin: 0; padding: 0; }
     .card {
       margin: 0; padding: 0; border: 0; background: none; border-radius: 0;
       break-inside: avoid; page-break-inside: avoid;
@@ -102,21 +120,33 @@
 <body>
 <div class="top">
   <h1>Шаблоны звёзд «НЕБОСВОД» (A4)</h1>
-  <a href="/" class="btn-ghost btn-home">На главную</a>
-  <a href="/zvezdy.pdf" download="nebosvod-zvezdy.pdf" class="btn-pdf">Скачать всё одним PDF</a>
-  <button type="button" class="btn-primary" onclick="printAll()">Распечатать все листы</button>
+  <a href="/" class="btn-ghost">На главную</a>
+  <a id="pdfBtn" href="/fat-star.pdf" download class="btn-pdf">Скачать PDF</a>
+  <button type="button" class="btn-primary" onclick="printVisible()">Распечатать выбранный вариант</button>
 </div>
+
 <div class="wrap">
-  <div class="note">
-    <strong>Как печатать:</strong> выберите <strong>одну из 5 лицевых форм звезды</strong> и распечатайте её для ребёнка, а на обратной стороне (или на втором листе) распечатайте лист <strong>«Обратная сторона — анкета»</strong>. Масштаб печати — <strong>100% (без обрезки полей)</strong>, чтобы все 4 чёрные угловые метки были видны при съёмке.
+  <div class="tabs" id="tabs">
+    <button type="button" class="tab-btn active" data-variant="2">
+      <strong>Вариант 2: Большая вырезаемая звезда (двусторонняя)</strong>
+      <small>Одна толстая звезда: лицо + 6 вопросов ровно сзади неё — распечатайте с двух сторон и вырежьте ножницами</small>
+    </button>
+    <button type="button" class="tab-btn" data-variant="1">
+      <strong>Вариант 1: Листы А4 с угловыми метками</strong>
+      <small>5 разных форм звёзд + отдельный лист анкеты с чёрными метками для авто-выравнивания</small>
+    </button>
   </div>
+
+  <div class="note" id="variantNote"></div>
   <div id="list"></div>
 </div>
+
 <script>
 var Q = new URLSearchParams(location.search);
-if (Q.has('embed')) document.body.classList.add('embed');
+var activeVariant = Number(Q.get('variant')) || 2;
+var manifestData = null;
 
-function printAll() {
+function printVisible() {
   document.body.classList.remove('one');
   window.print();
 }
@@ -128,11 +158,33 @@ function printOne(card) {
   window.print();
 }
 
-fetch('/assets/templates/manifest.json')
-  .then(function (r) { return r.json(); })
-  .then(function (manifest) {
-    var list = document.getElementById('list');
-    manifest.templates.forEach(function (tpl) {
+function renderVariant(v) {
+  activeVariant = v;
+  document.querySelectorAll('.tab-btn').forEach(function (b) {
+    b.classList.toggle('active', Number(b.dataset.variant) === v);
+  });
+
+  var pdfBtn = document.getElementById('pdfBtn');
+  var note = document.getElementById('variantNote');
+  if (v === 2) {
+    pdfBtn.href = '/fat-star.pdf';
+    pdfBtn.download = 'nebosvod-dvustoronnyaya-zvezda.pdf';
+    pdfBtn.textContent = 'Скачать PDF (2 стр., двусторонняя)';
+    note.innerHTML = '<strong>Как печатать Вариант 2:</strong> включите <strong>двустороннюю печать (переворот по длинному краю)</strong> и масштаб <strong>100%</strong>. Лицевая и оборотная стороны звезды совпадут миллиметр в миллиметр — дети раскрашивают звезду, пишут ответы сзади и вырезают её ножницами. На сайте вырезанная звезда автоматически отделится от стола.';
+  } else {
+    pdfBtn.href = '/zvezdy.pdf';
+    pdfBtn.download = 'nebosvod-listy-s-metkami.pdf';
+    pdfBtn.textContent = 'Скачать PDF (6 листов с метками)';
+    note.innerHTML = '<strong>Как печатать Вариант 1:</strong> выберите одну из 5 лицевых форм и лист анкеты (масштаб 100%, без обрезки полей). При съёмке 4 чёрных квадрата в кадре автоматически выравнивают перспективу.';
+  }
+
+  var list = document.getElementById('list');
+  list.innerHTML = '';
+  if (!manifestData) return;
+
+  manifestData.templates
+    .filter(function (tpl) { return (tpl.variant || 1) === v; })
+    .forEach(function (tpl) {
       var card = document.createElement('div');
       card.className = 'card';
 
@@ -169,7 +221,17 @@ fetch('/assets/templates/manifest.json')
       card.appendChild(img);
       list.appendChild(card);
     });
-    if (Q.has('pdf')) document.body.classList.add('pdf');
+}
+
+document.querySelectorAll('.tab-btn').forEach(function (b) {
+  b.onclick = function () { renderVariant(Number(b.dataset.variant)); };
+});
+
+fetch('/assets/templates/manifest.json')
+  .then(function (r) { return r.json(); })
+  .then(function (manifest) {
+    manifestData = manifest;
+    renderVariant(activeVariant);
   });
 </script>
 </body>

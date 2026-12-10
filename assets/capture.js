@@ -157,6 +157,7 @@
   function buildLookup(manifest, sideFilter) {
     var lookup = {};
     manifest.templates.forEach(function (tpl) {
+      if (!tpl.markers) return;
       if (sideFilter && tpl.side !== sideFilter) return;
       ['tl', 'tr', 'bl', 'br'].forEach(function (corner) {
         var bits = tpl.markers[corner];
@@ -331,8 +332,150 @@
     };
   }
 
+  // Авто-выделение вырезанной ножницами звезды со стола (без угловых меток)
+  function segmentCutoutStar(sourceCanvas, adjust) {
+    adjust = adjust || {};
+    var tol = Number(adjust.bgTol != null ? adjust.bgTol : 42);
+    var sw = sourceCanvas.width;
+    var sh = sourceCanvas.height;
+    var k = Math.min(1, 760 / Math.max(sw, sh));
+    var W = Math.max(32, Math.round(sw * k));
+    var H = Math.max(32, Math.round(sh * k));
+
+    var work = document.createElement('canvas');
+    work.width = W;
+    work.height = H;
+    var wctx = work.getContext('2d', { willReadFrequently: true });
+    wctx.drawImage(sourceCanvas, 0, 0, W, H);
+    var data = wctx.getImageData(0, 0, W, H).data;
+
+    // 1. Средний цвет фона по внешнему краю фото
+    var rs = [], gs = [], bs = [];
+    for (var y = 0; y < H; y += 2) {
+      for (var x = 0; x < W; x += 2) {
+        if (x > 8 && x < W - 9 && y > 8 && y < H - 9) continue;
+        var idx = (y * W + x) * 4;
+        rs.push(data[idx]);
+        gs.push(data[idx + 1]);
+        bs.push(data[idx + 2]);
+      }
+    }
+    rs.sort(function (a, b) { return a - b; });
+    gs.sort(function (a, b) { return a - b; });
+    bs.sort(function (a, b) { return a - b; });
+    var mid = (rs.length / 2) | 0;
+    var bgR = rs[mid] || 0, bgG = gs[mid] || 0, bgB = bs[mid] || 0;
+
+    function colorDist(i, r0, g0, b0) {
+      var dr = data[i * 4] - r0;
+      var dg = data[i * 4 + 1] - g0;
+      var db = data[i * 4 + 2] - b0;
+      return Math.sqrt(dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11);
+    }
+
+    // 2. Flood-fill (BFS) от границ фото внутрь по цвету стола/фона
+    var visited = new Uint8Array(W * H);
+    var isBg = new Uint8Array(W * H);
+    var queue = new Int32Array(W * H);
+    var qHead = 0, qTail = 0;
+
+    function pushIfBg(x, y, refR, refG, refB) {
+      var p = y * W + x;
+      if (visited[p]) return;
+      visited[p] = 1;
+      var dGlobal = colorDist(p, bgR, bgG, bgB);
+      var dLocal = colorDist(p, refR, refG, refB);
+      if (dGlobal < tol || (dLocal < 12 && dGlobal < tol * 1.45)) {
+        isBg[p] = 1;
+        queue[qTail++] = p;
+      }
+    }
+
+    for (var bx = 0; bx < W; bx++) {
+      pushIfBg(bx, 0, bgR, bgG, bgB);
+      pushIfBg(bx, H - 1, bgR, bgG, bgB);
+    }
+    for (var by = 1; by < H - 1; by++) {
+      pushIfBg(0, by, bgR, bgG, bgB);
+      pushIfBg(W - 1, by, bgR, bgG, bgB);
+    }
+
+    while (qHead < qTail) {
+      var cur = queue[qHead++];
+      var cx = cur % W;
+      var cy = (cur / W) | 0;
+      var cR = data[cur * 4], cG = data[cur * 4 + 1], cB = data[cur * 4 + 2];
+      if (cx > 0) pushIfBg(cx - 1, cy, cR, cG, cB);
+      if (cx + 1 < W) pushIfBg(cx + 1, cy, cR, cG, cB);
+      if (cy > 0) pushIfBg(cx, cy - 1, cR, cG, cB);
+      if (cy + 1 < H) pushIfBg(cx, cy + 1, cR, cG, cB);
+    }
+
+    // 3. Находим bbox самой большой оставшейся компоненты (звезды)
+    var minX = W, maxX = 0, minY = H, maxY = 0, fgCount = 0;
+    for (var py = 0; py < H; py++) {
+      for (var px = 0; px < W; px++) {
+        var pi = py * W + px;
+        if (!isBg[pi]) {
+          fgCount++;
+          if (px < minX) minX = px;
+          if (px > maxX) maxX = px;
+          if (py < minY) minY = py;
+          if (py > maxY) maxY = py;
+        }
+      }
+    }
+
+    // Применяем альфа-маску с мягким сглаживанием края (1px)
+    var alphaWork = wctx.getImageData(0, 0, W, H);
+    var ad = alphaWork.data;
+    for (var i = 0; i < W * H; i++) {
+      if (isBg[i]) {
+        ad[i * 4 + 3] = 0;
+      } else {
+        var x0 = i % W, y0 = (i / W) | 0;
+        var bgNeighbors = 0;
+        if (x0 > 0 && isBg[i - 1]) bgNeighbors++;
+        if (x0 + 1 < W && isBg[i + 1]) bgNeighbors++;
+        if (y0 > 0 && isBg[i - W]) bgNeighbors++;
+        if (y0 + 1 < H && isBg[i + W]) bgNeighbors++;
+        if (bgNeighbors >= 2) ad[i * 4 + 3] = 150;
+      }
+    }
+    wctx.putImageData(alphaWork, 0, 0);
+
+    var out = document.createElement('canvas');
+    out.width = CUTOUT_SIZE;
+    out.height = CUTOUT_SIZE;
+    var octx = out.getContext('2d');
+
+    if (fgCount < (W * H) * 0.02) {
+      minX = 0; minY = 0; maxX = W - 1; maxY = H - 1;
+    }
+
+    var bw = Math.max(10, maxX - minX + 1);
+    var bh = Math.max(10, maxY - minY + 1);
+    var scale = Number(adjust.scale || 1);
+    var dx = Number(adjust.dx || 0);
+    var dy = Number(adjust.dy || 0);
+    var rotDeg = Number(adjust.rot || 0);
+    var fit = ((CUTOUT_SIZE * 0.9) / Math.max(bw, bh)) * scale;
+
+    octx.save();
+    octx.translate(CUTOUT_SIZE / 2 + dx * CUTOUT_SIZE, CUTOUT_SIZE / 2 + dy * CUTOUT_SIZE);
+    octx.rotate((rotDeg * Math.PI) / 180);
+    octx.drawImage(
+      work,
+      minX, minY, bw, bh,
+      (-bw * fit) / 2, (-bh * fit) / 2, bw * fit, bh * fit
+    );
+    octx.restore();
+
+    return out;
+  }
+
   // Вырезание звезды с поддержкой ручной подстройки:
-  // mode: 'sheet' (авто по меткам листа) или 'manual' (пользователь крутит/масштабирует/сдвигает)
+  // mode: 'sheet' (авто по меткам), 'auto-cutout' (вырезанная звезда со стола), 'manual' (наложение шаблона)
   function renderStarCutout(sourceCanvas, template, adjust) {
     adjust = adjust || {};
     var dx = Number(adjust.dx || 0);       // доля от размера [-0.4..0.4]
@@ -340,6 +483,24 @@
     var scale = Number(adjust.scale || 1); // 0.5..2.0
     var rotDeg = Number(adjust.rot || 0);
     var whiteBoost = Number(adjust.boost || 0); // 0..0.4 мягкое осветление бумаги
+
+    if (adjust.mode === 'auto-cutout') {
+      var segOut = segmentCutoutStar(sourceCanvas, adjust);
+      if (whiteBoost > 0.01) {
+        var sctx = segOut.getContext('2d');
+        var sImg = sctx.getImageData(0, 0, CUTOUT_SIZE, CUTOUT_SIZE);
+        var sd = sImg.data;
+        var smul = 1 + whiteBoost * 0.45;
+        for (var si = 0; si < sd.length; si += 4) {
+          if (sd[si + 3] === 0) continue;
+          sd[si] = Math.min(255, sd[si] * smul);
+          sd[si + 1] = Math.min(255, sd[si + 1] * smul);
+          sd[si + 2] = Math.min(255, sd[si + 2] * smul);
+        }
+        sctx.putImageData(sImg, 0, 0);
+      }
+      return segOut;
+    }
 
     var out = document.createElement('canvas');
     out.width = CUTOUT_SIZE;

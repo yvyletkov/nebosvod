@@ -313,6 +313,10 @@
           <label><span>Поворот</span><span id="valRot">0°</span></label>
           <input type="range" id="adjRot" min="-180" max="180" step="1" value="0">
         </div>
+        <div class="slider-item" id="bgTolWrap">
+          <label><span>Чувствительность фона</span><span id="valBgTol">42</span></label>
+          <input type="range" id="adjBgTol" min="12" max="85" step="1" value="42">
+        </div>
         <div class="slider-item">
           <label><span>Светлее бумага</span><span id="valBoost">0%</span></label>
           <input type="range" id="adjBoost" min="0" max="1" step="0.05" value="0">
@@ -476,7 +480,7 @@
     frontCutout: '',
     frontDetected: false,
     templateId: 'classic5',
-    adjust: { mode: 'manual', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0 },
+    adjust: { mode: 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 },
     backOriginal: '',
     backForOcr: '',
     backDetected: false,
@@ -555,6 +559,11 @@
     manifest = await manr.json();
 
     var sel = document.getElementById('templateSelect');
+    var autoOpt = document.createElement('option');
+    autoOpt.value = 'auto-cutout';
+    autoOpt.textContent = 'Авто-выделение вырезанной звезды (со стола, без меток)';
+    sel.appendChild(autoOpt);
+
     manifest.templates.filter(function (t) { return t.side === 'front'; }).forEach(function (t) {
       var opt = document.createElement('option');
       opt.value = t.id;
@@ -619,9 +628,10 @@
       state.frontDetected = rect.detected;
       if (rect.detected && rect.template) {
         state.templateId = rect.template.id;
-        state.adjust = { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0 };
+        state.adjust = { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
       } else {
-        state.adjust = { mode: 'manual', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0 };
+        state.templateId = 'auto-cutout';
+        state.adjust = { mode: 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
       }
       showFrontControls();
       saveDraft();
@@ -639,16 +649,18 @@
       tag.textContent = 'Метки листа найдены ✓ Перспектива выровнена автоматически';
       document.getElementById('frontModeNote').textContent = 'Авто-вырезка по меткам (можно подправить ниже)';
     } else {
-      tag.className = 'status-tag warn';
-      tag.textContent = 'Угловые метки не найдены — включена ручная обрезка звезды';
-      document.getElementById('frontModeNote').textContent = 'Подгоните звезду ползунками';
+      tag.className = 'status-tag';
+      tag.textContent = 'Вырезанная звезда определена со стола ✓ (при необходимости подправьте порог фона)';
+      document.getElementById('frontModeNote').textContent = 'Режим вырезанной звезды без меток';
     }
     document.getElementById('templateSelect').value = state.templateId;
+    document.getElementById('bgTolWrap').style.display = state.adjust.mode === 'auto-cutout' ? '' : 'none';
     document.getElementById('adjDx').value = state.adjust.dx;
     document.getElementById('adjDy').value = state.adjust.dy;
     document.getElementById('adjScale').value = state.adjust.scale;
     document.getElementById('adjRot').value = state.adjust.rot;
     document.getElementById('adjBoost').value = state.adjust.boost;
+    document.getElementById('adjBgTol').value = state.adjust.bgTol != null ? state.adjust.bgTol : 42;
     redrawCutout();
   }
 
@@ -659,6 +671,7 @@
     document.getElementById('valScale').textContent = Number(state.adjust.scale).toFixed(2);
     document.getElementById('valRot').textContent = state.adjust.rot + '°';
     document.getElementById('valBoost').textContent = Math.round(state.adjust.boost * 100) + '%';
+    document.getElementById('valBgTol').textContent = state.adjust.bgTol != null ? state.adjust.bgTol : 42;
 
     var tpl = manifest.templates.find(function (t) { return t.id === state.templateId; }) || null;
     var cutCanvas = NebosvodCapture.renderStarCutout(frontWorkCanvas, tpl, state.adjust);
@@ -669,13 +682,14 @@
   document.getElementById('frontCam').addEventListener('change', function (e) { handleFrontFile(e.target.files[0]); e.target.value = ''; });
   document.getElementById('frontGallery').addEventListener('change', function (e) { handleFrontFile(e.target.files[0]); e.target.value = ''; });
 
-  ['adjDx', 'adjDy', 'adjScale', 'adjRot', 'adjBoost'].forEach(function (id) {
+  ['adjDx', 'adjDy', 'adjScale', 'adjRot', 'adjBoost', 'adjBgTol'].forEach(function (id) {
     document.getElementById(id).addEventListener('input', function () {
       state.adjust.dx = Number(document.getElementById('adjDx').value);
       state.adjust.dy = Number(document.getElementById('adjDy').value);
       state.adjust.scale = Number(document.getElementById('adjScale').value);
       state.adjust.rot = Number(document.getElementById('adjRot').value);
       state.adjust.boost = Number(document.getElementById('adjBoost').value);
+      state.adjust.bgTol = Number(document.getElementById('adjBgTol').value);
       redrawCutout();
     });
     document.getElementById(id).addEventListener('change', saveDraft);
@@ -683,14 +697,17 @@
 
   document.getElementById('templateSelect').addEventListener('change', function () {
     state.templateId = this.value;
-    if (this.value === 'freeform') state.adjust.mode = 'manual';
-    else if (state.frontDetected) state.adjust.mode = 'sheet';
+    if (this.value === 'auto-cutout') state.adjust.mode = 'auto-cutout';
+    else if (this.value === 'freeform') state.adjust.mode = 'manual';
+    else if (state.frontDetected && manifest.templates.some(function (t) { return t.id === state.templateId && t.markers; })) state.adjust.mode = 'sheet';
+    else state.adjust.mode = 'manual';
+    document.getElementById('bgTolWrap').style.display = state.adjust.mode === 'auto-cutout' ? '' : 'none';
     redrawCutout();
     saveDraft();
   });
 
   document.getElementById('resetCropBtn').onclick = function () {
-    state.adjust = { mode: state.frontDetected ? 'sheet' : 'manual', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0 };
+    state.adjust = { mode: state.frontDetected ? 'sheet' : 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
     showFrontControls();
     saveDraft();
   };

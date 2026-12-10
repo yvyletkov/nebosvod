@@ -1,5 +1,6 @@
-/* Генератор единого PDF со всеми шаблонами звёзд «НЕБОСВОД».
- *   node tools/make-pdf.js   (или npm run pdf)
+/* Генератор PDF-комплектов шаблонов звёзд «НЕБОСВОД»:
+ *   - assets/templates/zvezdy.pdf   (Вариант 1: листы А4 с угловыми метками)
+ *   - assets/templates/fat-star.pdf (Вариант 2: двусторонняя толстая звезда для вырезания)
  */
 'use strict';
 
@@ -10,7 +11,7 @@ const http = require('http');
 const { execFile } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = path.join(ROOT, 'assets', 'templates', 'zvezdy.pdf');
+const OUT = path.join(ROOT, 'assets', 'templates');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -53,6 +54,25 @@ function serve() {
   });
 }
 
+function renderPdf(chrome, url, outPath, profile) {
+  return new Promise((resolve, reject) => {
+    execFile(chrome, [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-sandbox',
+      `--user-data-dir=${profile}`,
+      '--virtual-time-budget=5000',
+      '--no-pdf-header-footer',
+      '--print-to-pdf-no-header',
+      `--print-to-pdf=${outPath}`,
+      url
+    ], { timeout: 30000 }, (err, _stdout, stderr) => {
+      if (err) reject(new Error(stderr || err.message));
+      else resolve();
+    });
+  });
+}
+
 (async function main() {
   const chrome = findChrome();
   const server = await serve();
@@ -60,24 +80,9 @@ function serve() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nebosvod-pdf-'));
 
   try {
-    const url = `http://127.0.0.1:${port}/print.html?pdf=1`;
-    await new Promise((resolve, reject) => {
-      execFile(chrome, [
-        '--headless=new',
-        '--disable-gpu',
-        '--no-sandbox',
-        `--user-data-dir=${profile}`,
-        '--virtual-time-budget=5000',
-        '--no-pdf-header-footer',
-        '--print-to-pdf-no-header',
-        `--print-to-pdf=${OUT}`,
-        url
-      ], { timeout: 30000 }, (err, _stdout, stderr) => {
-        if (err) reject(new Error(stderr || err.message));
-        else resolve();
-      });
-    });
-    console.log('PDF готов:', OUT);
+    await renderPdf(chrome, `http://127.0.0.1:${port}/print.html?pdf=1&variant=1`, path.join(OUT, 'zvezdy.pdf'), profile);
+    await renderPdf(chrome, `http://127.0.0.1:${port}/print.html?pdf=1&variant=2`, path.join(OUT, 'fat-star.pdf'), profile);
+    console.log('PDF готовы:', path.join(OUT, 'zvezdy.pdf'), 'и', path.join(OUT, 'fat-star.pdf'));
   } finally {
     server.close();
     fs.rmSync(profile, { recursive: true, force: true });

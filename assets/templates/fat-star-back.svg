@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm">
+  <rect width="210" height="297" fill="#ffffff"/>
+  <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД • Вариант для вырезания</text>
+  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" fill="#64748b">Обратная сторона звезды • Заполни ответы внутри и вырежи по пунктиру</text>
+  <path d="M122.26,69.61 L127.91,77.34 L133.17,83.6 L138.92,89.45 L144.72,94.43 L151.52,99.37 L158.05,103.34 L165.39,107 L172.97,110.07 L182.07,113.06 L188.54,116.13 L193.48,119.79 L196.51,123.78 L198.12,128.73 L198.01,133.73 L196.17,139.6 L192.74,145.9 L187.13,153.66 L182.8,160.6 L179.01,167.87 L176.07,174.92 L173.47,182.92 L171.71,190.35 L170.5,198.46 L169.92,206.62 L169.89,216.2 L168.98,223.31 L167.01,229.14 L164.16,233.24 L159.94,236.31 L155.16,237.75 L149,237.82 L141.96,236.49 L132.85,233.56 L124.91,231.58 L116.82,230.23 L109.21,229.61 L100.79,229.61 L93.18,230.23 L85.09,231.58 L77.15,233.56 L68.04,236.49 L61,237.82 L54.84,237.75 L50.06,236.31 L45.84,233.24 L42.99,229.14 L41.02,223.31 L40.11,216.2 L40.08,206.62 L39.5,198.46 L38.29,190.35 L36.53,182.92 L33.93,174.92 L30.99,167.87 L27.2,160.6 L22.87,153.66 L17.26,145.9 L13.83,139.6 L11.99,133.73 L11.88,128.73 L13.49,123.78 L16.52,119.79 L21.46,116.13 L27.93,113.06 L37.03,110.07 L44.61,107 L51.95,103.34 L58.48,99.37 L65.28,94.43 L71.08,89.45 L76.83,83.6 L82.09,77.34 L87.74,69.61 L92.66,64.4 L97.67,60.83 L102.39,59.18 L107.61,59.18 L112.33,60.83 L117.34,64.4 Z" fill="none" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
+  <text x="105" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.8" font-weight="700" fill="#0f172a">Имя:</text>
+  <line x1="76" y1="100" x2="134" y2="100" stroke="#94a3b8" stroke-width="0.45"/>
+  
+  <text x="105" y="112" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" font-weight="600" fill="#1e293b">1. Любимая игра:</text>
+  <line x1="54" y1="120.5" x2="156" y2="120.5" stroke="#cbd5e1" stroke-width="0.45"/>
+  <text x="105" y="129" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" font-weight="600" fill="#1e293b">2. Любимый фильм / мультфильм:</text>
+  <line x1="52" y1="137.5" x2="158" y2="137.5" stroke="#cbd5e1" stroke-width="0.45"/>
+  <text x="105" y="146" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" font-weight="600" fill="#1e293b">3. Любимая музыка:</text>
+  <line x1="52" y1="154.5" x2="158" y2="154.5" stroke="#cbd5e1" stroke-width="0.45"/>
+  <text x="105" y="163" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" font-weight="600" fill="#1e293b">4. Чем люблю заниматься:</text>
+  <line x1="55" y1="171.5" x2="155" y2="171.5" stroke="#cbd5e1" stroke-width="0.45"/>
+  <text x="105" y="180" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" font-weight="600" fill="#1e293b">5. Куда мечтаю отправиться:</text>
+  <line x1="58" y1="188.5" x2="152" y2="188.5" stroke="#cbd5e1" stroke-width="0.45"/>
+  <text x="105" y="197" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" font-weight="600" fill="#1e293b">6. Что получается лучше всего:</text>
+  <line x1="62" y1="205.5" x2="148" y2="205.5" stroke="#cbd5e1" stroke-width="0.45"/>
+  <text x="105" y="278" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.1" fill="#94a3b8">Положите вырезанную звезду на однотонный стол при фотографировании</text>
+</svg>

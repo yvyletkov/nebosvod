@@ -428,6 +428,117 @@
     flex-wrap: wrap;
   }
 
+  /* Переключатель вариантов переворота: Карточка vs Двусторонняя звезда */
+  .mode-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: rgba(8, 14, 36, 0.85);
+    gap: 2px;
+  }
+  .mode-switch button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .mode-switch button.active {
+    background: linear-gradient(135deg, rgba(125,211,252,.25), rgba(196,181,253,.25));
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px rgba(125,211,252,.4);
+  }
+
+  /* Вариант 2: Двусторонняя звезда (без прямоугольной рамки) */
+  .stage-shell.star-mode {
+    max-width: 660px;
+  }
+  .stage-shell.star-mode .card-scene {
+    height: min(620px, 76vh);
+  }
+  .stage-shell.star-mode .card-face {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .stage-shell.star-mode .card-front {
+    padding: 10px 14px;
+  }
+  .stage-shell.star-mode .front-top {
+    background: rgba(6, 13, 34, 0.72);
+    border: 1px solid var(--line);
+    padding: 5px 12px;
+    border-radius: 999px;
+    width: auto;
+    gap: 14px;
+  }
+  .stage-shell.star-mode .front-star-box img {
+    max-height: 100%;
+    filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 38px rgba(252, 211, 77, 0.25));
+  }
+  .stage-shell.star-mode .front-name {
+    display: inline-block;
+    padding: 4px 16px;
+    border-radius: 999px;
+    background: rgba(6, 13, 34, 0.78);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    font-size: 20px;
+  }
+
+  .star-back-svg {
+    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    filter: drop-shadow(0 24px 60px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 36px rgba(252, 211, 77, 0.18));
+  }
+  .stage-shell.star-mode .star-back-svg {
+    display: block;
+  }
+  .stage-shell.star-mode .card-back {
+    padding: 0;
+  }
+  .back-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .stage-shell.star-mode .back-inner {
+    padding: 19% 21% 16% 21%;
+  }
+  .stage-shell.star-mode .back-head {
+    padding-bottom: 8px;
+  }
+  .stage-shell.star-mode .back-head h2 {
+    font-size: 18px;
+  }
+  .stage-shell.star-mode .qa-item {
+    padding: 7px 10px;
+    background: rgba(7, 13, 33, 0.72);
+  }
+  .stage-shell.star-mode .qa-a {
+    font-size: 13.5px;
+  }
+
+  @media (max-width: 640px) {
+    .stage-shell.star-mode .card-scene { height: min(500px, 72vh); }
+    .stage-shell.star-mode .back-inner { padding: 20% 15% 15% 15%; }
+    .stage-shell.star-mode .back-head h2 { font-size: 15px; }
+    .stage-shell.star-mode .qa-a { font-size: 12.5px; }
+  }
+
   /* Модалки (QR, Звезда недели, Оригинал фото) */
   .modal-bg {
     position: fixed;
@@ -533,6 +644,10 @@
     </div>
   </div>
   <div class="bottom-right">
+    <div class="mode-switch" id="hudModeSwitch" title="Вариант оформления переворота звезды">
+      <button type="button" data-mode="star">★ Звезда с двух сторон</button>
+      <button type="button" data-mode="card">Карточка</button>
+    </div>
     <button type="button" class="btn btn-sm" id="resetCamBtn">Обзор неба</button>
     <button type="button" class="btn btn-sm" id="shareBtn">Ссылка / QR</button>
     <a class="btn btn-sm" href="/print.html" target="_blank">Печать шаблонов</a>
@@ -542,7 +657,11 @@
 
 <!-- 3D-поворот выбранной звезды -->
 <div class="stage-overlay" id="stageOverlay">
-  <div class="stage-shell">
+  <div class="stage-shell" id="stageShell">
+    <div class="mode-switch" id="stageModeSwitch">
+      <button type="button" data-mode="star">★ Вариант: Двусторонняя звезда</button>
+      <button type="button" data-mode="card">Вариант: Карточка</button>
+    </div>
     <div class="card-scene">
       <div class="card-flipper" id="cardFlipper">
         <div class="card-face card-front" id="cardFront">
@@ -560,14 +679,33 @@
         </div>
 
         <div class="card-face card-back">
-          <div class="back-head">
-            <div>
-              <h2 id="backName"></h2>
-              <div class="back-year" id="backYear"></div>
+          <!-- Сияющая звезда-подложка для Варианта 2 -->
+          <svg class="star-back-svg" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <radialGradient id="starBackGrad" cx="50%" cy="45%" r="58%">
+                <stop offset="0%" stop-color="#172554"/>
+                <stop offset="65%" stop-color="#0b1330"/>
+                <stop offset="100%" stop-color="#050919"/>
+              </radialGradient>
+              <linearGradient id="starGoldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fcd34d" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.8"/>
+                <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.9"/>
+              </linearGradient>
+            </defs>
+            <path d="M 300 18 Q 326 18 340 46 L 386 144 Q 396 164 418 168 L 524 184 Q 558 189 564 214 Q 570 239 544 263 L 466 336 Q 450 351 454 373 L 474 478 Q 480 512 458 527 Q 436 542 406 525 L 314 472 Q 300 464 286 472 L 194 525 Q 164 542 142 527 Q 120 512 126 478 L 146 373 Q 150 351 134 336 L 56 263 Q 30 239 36 214 Q 42 189 76 184 L 182 168 Q 204 164 214 144 L 260 46 Q 274 18 300 18 Z"
+                  fill="url(#starBackGrad)" stroke="url(#starGoldStroke)" stroke-width="4" stroke-linejoin="round"/>
+          </svg>
+          <div class="back-inner">
+            <div class="back-head">
+              <div>
+                <h2 id="backName"></h2>
+                <div class="back-year" id="backYear"></div>
+              </div>
+              <button type="button" class="btn btn-sm" id="flipBackBtn">↺ Лицевая сторона</button>
             </div>
-            <button type="button" class="btn btn-sm" id="flipBackBtn">↺ Лицевая сторона</button>
+            <div class="back-scroll" id="backScroll"></div>
           </div>
-          <div class="back-scroll" id="backScroll"></div>
         </div>
       </div>
     </div>
@@ -663,8 +801,25 @@
     chubby: 'Уютная звезда',
     polar: 'Полярная звезда',
     crystal6: 'Звезда-кристалл',
-    comet: 'Звезда-комета'
+    comet: 'Звезда-комета',
+    'fat-star-front': 'Толстая звезда',
+    'auto-cutout': 'Вырезанная звезда'
   };
+
+  // Режим отображения переворота: 'star' (Вариант 2 — звезда с двух сторон) или 'card' (Вариант 1 — карточка)
+  var flipMode = localStorage.getItem('nebosvod_flip_mode') || 'star';
+  function applyFlipMode(mode) {
+    flipMode = mode === 'card' ? 'card' : 'star';
+    localStorage.setItem('nebosvod_flip_mode', flipMode);
+    document.getElementById('stageShell').classList.toggle('star-mode', flipMode === 'star');
+    document.querySelectorAll('.mode-switch button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.mode === flipMode);
+    });
+  }
+  document.querySelectorAll('.mode-switch button').forEach(function (b) {
+    b.onclick = function () { applyFlipMode(b.dataset.mode); };
+  });
+  applyFlipMode(flipMode);
 
   var TRAIL_TYPES = {
     hobby: 'Новое увлечение',

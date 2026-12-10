@@ -193,8 +193,8 @@ async function runPolzaOcr(imageDataUrl) {
   }
 
   const prompt = [
-    'Ты распознаёшь детскую рукописную анкету на русском языке (обратная сторона бумажной звезды).',
-    'Сверху листа может быть строка «Имя и фамилия:», а ниже 6 пронумерованных вопросов:',
+    'Ты распознаёшь детскую рукописную анкету на русском языке (обратная сторона бумажной звезды — может быть как на листе А4, так и вырезанной в форме звезды).',
+    'Сверху может быть строка «Имя:» или «Имя и фамилия:», а ниже 6 пронумерованных вопросов:',
     '1. Какая моя любимая игра?',
     '2. Какой мой любимый фильм или мультфильм?',
     '3. Какую музыку я люблю слушать?',
@@ -279,6 +279,7 @@ async function handleRequest(req, res) {
       if (pathname === '/admin.html') return sendFile(res, path.join(ROOT, 'admin.html'));
       if (pathname === '/print.html') return sendFile(res, path.join(ROOT, 'print.html'));
       if (pathname === '/zvezdy.pdf') return sendFile(res, path.join(ROOT, 'assets', 'templates', 'zvezdy.pdf'), 'public, max-age=3600');
+      if (pathname === '/fat-star.pdf') return sendFile(res, path.join(ROOT, 'assets', 'templates', 'fat-star.pdf'), 'public, max-age=3600');
 
       const mSkyPage = /^\/s\/([abcdefghjkmnpqrstuvwxyz23456789]{10})(?:\/(capture|admin))?\/?$/.exec(pathname);
       if (mSkyPage) {
