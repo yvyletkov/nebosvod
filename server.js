@@ -274,6 +274,9 @@ async function handleRequest(req, res) {
   try {
     if (method === 'GET') {
       if (pathname === '/' || pathname === '/index.html') return sendFile(res, path.join(ROOT, 'index.html'));
+      if (pathname === '/sky.html') return sendFile(res, path.join(ROOT, 'sky.html'));
+      if (pathname === '/capture.html') return sendFile(res, path.join(ROOT, 'capture.html'));
+      if (pathname === '/admin.html') return sendFile(res, path.join(ROOT, 'admin.html'));
       if (pathname === '/print.html') return sendFile(res, path.join(ROOT, 'print.html'));
       if (pathname === '/zvezdy.pdf') return sendFile(res, path.join(ROOT, 'assets', 'templates', 'zvezdy.pdf'), 'public, max-age=3600');
 
