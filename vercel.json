@@ -1,12 +1,11 @@
 {
   "version": 2,
   "functions": {
-    "api/index.js": {
+    "server.js": {
       "maxDuration": 30
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
     { "source": "/s/:id/capture", "destination": "/capture.html" },
     { "source": "/s/:id/admin", "destination": "/admin.html" },
     { "source": "/s/:id", "destination": "/sky.html" },
