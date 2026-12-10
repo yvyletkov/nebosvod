@@ -1,6 +1,7 @@
 *
 
 !server.js
+!storage.js
 !package.json
 !*.html
 !assets

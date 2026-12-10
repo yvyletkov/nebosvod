@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: nebosvod
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: nebosvod
+      - key: POLZA_API_KEY
+        sync: false
+      - key: POLZA_OCR_MODEL
+        value: openai/gpt-4o-mini
+      - key: OCR_API_BASE
+        value: https://polza.ai/api/v1
