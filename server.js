@@ -158,6 +158,9 @@ function sendFile(res, filePath, cacheControl = 'no-cache') {
 }
 
 function readJsonBody(req) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    return Promise.resolve(req.body);
+  }
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
@@ -263,7 +266,7 @@ async function runPolzaOcr(imageDataUrl) {
 }
 
 // ── Маршрутизатор HTTP ──────────────────────────────────────────────────────
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = decodeURIComponent(urlObj.pathname);
   const method = req.method.toUpperCase();
@@ -571,10 +574,15 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     return sendJson(res, err.status || 500, { error: err.message || 'Внутренняя ошибка сервера' });
   }
-});
+}
 
-server.listen(PORT, () => {
-  console.log(`НЕБОСВОД запущен: http://localhost:${PORT}/`);
-  console.log(`Хранилище: ${store.mode === 'supabase' ? `Supabase (${SUPA_BUCKET})` : 'локальная папка data/'}`);
-  console.log(`OCR Polza.AI: ${OCR_CONFIG.apiKey ? `включён (${OCR_CONFIG.model})` : 'выключен (работает клиентский/ручной фолбэк)'}`);
-});
+if (require.main === module) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, () => {
+    console.log(`НЕБОСВОД запущен: http://localhost:${PORT}/`);
+    console.log(`Хранилище: ${store.mode === 'supabase' ? `Supabase (${SUPA_BUCKET})` : 'локальная папка data/'}`);
+    console.log(`OCR Polza.AI: ${OCR_CONFIG.apiKey ? `включён (${OCR_CONFIG.model})` : 'выключен (работает клиентский/ручной фолбэк)'}`);
+  });
+}
+
+module.exports = { handleRequest };

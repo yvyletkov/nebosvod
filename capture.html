@@ -613,7 +613,7 @@
     err.textContent = '';
     try {
       var img = await NebosvodCapture.fileToImage(file);
-      state.frontOriginal = NebosvodCapture.imageToDataUrl(img, 1800, 'image/jpeg', 0.9);
+      state.frontOriginal = NebosvodCapture.imageToDataUrl(img, 1400, 'image/jpeg', 0.82);
       var rect = NebosvodCapture.rectifySheet(img, manifest, 'front');
       frontWorkCanvas = rect.canvas;
       state.frontDetected = rect.detected;
@@ -704,7 +704,7 @@
     err.textContent = '';
     try {
       var img = await NebosvodCapture.fileToImage(file);
-      state.backOriginal = NebosvodCapture.imageToDataUrl(img, 1800, 'image/jpeg', 0.9);
+      state.backOriginal = NebosvodCapture.imageToDataUrl(img, 1400, 'image/jpeg', 0.82);
       var rect = NebosvodCapture.rectifySheet(img, manifest, 'back');
       backBaseCanvas = rect.canvas;
       state.backDetected = rect.detected;
