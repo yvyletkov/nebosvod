@@ -29,6 +29,10 @@ create table if not exists public.stars (
 
 create index if not exists idx_stars_sky_id on public.stars(sky_id);
 
+-- Права для service_role (если в проекте ограничены права по умолчанию)
+grant usage on schema public to service_role;
+grant all on table public.skies, public.stars to service_role;
+
 -- Приватный бакет для оригинальных фотографий и вырезанных звёзд
 insert into storage.buckets (id, name, public)
 values ('nebosvod', 'nebosvod', false)
