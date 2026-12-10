@@ -1,0 +1,8 @@
+.env
+data/
+tools/
+supabase/
+Dockerfile
+docker-compose.prod.yml
+fly.toml
+render.yaml
