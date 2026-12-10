@@ -1,19 +1,86 @@
-/* Обработка фотографии листа раскраски: поиск угловых меток, определение вида
-   рыбы, выравнивание перспективы, вырезание раскраски по контуру, баланс
-   белого. Чистый JS без зависимостей — работает на телефоне в браузере.
-
-   API: FishCapture.processPhoto(source, manifest) → Promise<{
-     kind, title, texture (dataURL png), preview (dataURL png),
-     boost (ползунок «Ярче цвета»: auto, value, set(v), texCanvas, pvCanvas, bake())
-   }> либо reject(Error) с понятным сообщением. */
-(function () {
+/* Обработка фотографий звезды для «НЕБОСВОД»:
+ * - Конвертация HEIC/HEIF -> JPEG через лениво загружаемый vendor/heic2any.min.js
+ * - Поиск 4 угловых меток 6×6, выравнивание перспективы (homography)
+ * - Вырезание лицевой звезды по контуру шаблона + поддержка ручной обрезки (сдвиг, масштаб, поворот)
+ * - Выравнивание обратной стороны для точного OCR + парсер для бесплатного клиентского fallback
+ */
+(function (global) {
   'use strict';
 
-  var WORK_MAX = 1600;      // рабочий размер фото
-  var PX_PER_MM = 5;        // разрешение выровненного листа
-  var TEX_W = 1024;         // ширина итоговой текстуры
+  var WORK_MAX = 1600;
+  var PX_PER_MM = 6; // A4 (210×297) → 1260×1782
+  var CUTOUT_SIZE = 960;
 
-  // ── линал ────────────────────────────────────────────────────────────────
+  var heicLoaderPromise = null;
+  function ensureHeicLib() {
+    if (global.heic2any) return Promise.resolve(global.heic2any);
+    if (heicLoaderPromise) return heicLoaderPromise;
+    heicLoaderPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = '/vendor/heic2any.min.js';
+      s.onload = function () { resolve(global.heic2any); };
+      s.onerror = function () { reject(new Error('Не удалось загрузить конвертер HEIC')); };
+      document.head.appendChild(s);
+    });
+    return heicLoaderPromise;
+  }
+
+  function isHeicFile(file) {
+    var name = (file.name || '').toLowerCase();
+    var type = (file.type || '').toLowerCase();
+    return type === 'image/heic' || type === 'image/heif' || /\.heic$|\.heif$/.test(name);
+  }
+
+  async function fileToImage(file) {
+    var blob = file;
+    if (isHeicFile(file)) {
+      var heic2any = await ensureHeicLib();
+      var converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+      blob = Array.isArray(converted) ? converted[0] : converted;
+    }
+    var url = URL.createObjectURL(blob);
+    try {
+      var img = await new Promise(function (resolve, reject) {
+        var el = new Image();
+        el.onload = function () { resolve(el); };
+        el.onerror = function () { reject(new Error('Не удалось прочитать изображение')); };
+        el.src = url;
+      });
+      return img;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function imageToDataUrl(img, maxDim, mime, quality) {
+    var sw = img.naturalWidth || img.width;
+    var sh = img.naturalHeight || img.height;
+    var k = Math.min(1, (maxDim || 1800) / Math.max(sw, sh));
+    var w = Math.round(sw * k);
+    var h = Math.round(sh * k);
+    var cv = document.createElement('canvas');
+    cv.width = w;
+    cv.height = h;
+    cv.getContext('2d').drawImage(img, 0, 0, w, h);
+    return cv.toDataURL(mime || 'image/jpeg', quality || 0.9);
+  }
+
+  function rotateCanvas(srcCanvas, deg) {
+    var rad = (deg * Math.PI) / 180;
+    var swap = Math.abs(deg % 180) === 90;
+    var w = swap ? srcCanvas.height : srcCanvas.width;
+    var h = swap ? srcCanvas.width : srcCanvas.height;
+    var out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    var ctx = out.getContext('2d');
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(rad);
+    ctx.drawImage(srcCanvas, -srcCanvas.width / 2, -srcCanvas.height / 2);
+    return out;
+  }
+
+  // ── Линейная алгебра (homography) ─────────────────────────────────────────
   function solve8(M, b) {
     var n = 8, A = M.map(function (row, i) { return row.concat([b[i]]); });
     for (var c = 0; c < n; c++) {
@@ -44,7 +111,6 @@
     return [(h[0] * x + h[1] * y + h[2]) / d, (h[3] * x + h[4] * y + h[5]) / d];
   }
 
-  // ── геометрия компонент ──────────────────────────────────────────────────
   function hull(pts) {
     pts = pts.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
     function cross(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
@@ -60,7 +126,6 @@
     return lo.slice(0, -1).concat(hi.slice(0, -1));
   }
 
-  // 4 вершины четырёхугольника: пара точек оболочки + самые удалённые от их прямой
   function quadOf(pts) {
     var h = hull(pts);
     if (h.length < 4) return null;
@@ -83,20 +148,20 @@
     return best;
   }
 
-  // ── метки ────────────────────────────────────────────────────────────────
   function rotateBits(bits) {
     var o = new Array(16);
     for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) o[c * 4 + (3 - r)] = bits[r * 4 + c];
     return o;
   }
 
-  function buildLookup(manifest) {
+  function buildLookup(manifest, sideFilter) {
     var lookup = {};
-    manifest.fish.forEach(function (f) {
+    manifest.templates.forEach(function (tpl) {
+      if (sideFilter && tpl.side !== sideFilter) return;
       ['tl', 'tr', 'bl', 'br'].forEach(function (corner) {
-        var bits = f.markers[corner];
+        var bits = tpl.markers[corner];
         for (var r = 0; r < 4; r++) {
-          lookup[bits.join('')] = { kind: f.name, corner: corner };
+          lookup[bits.join('')] = { id: tpl.id, corner: corner };
           bits = rotateBits(bits);
         }
       });
@@ -109,7 +174,7 @@
     for (var i = 0; i < W * H; i++) bin[i] = gray[i] < thr ? 1 : 0;
 
     var labels = new Int32Array(W * H), stack = [], found = [];
-    var minArea = 250, maxArea = (W * H) / 30;
+    var minArea = 220, maxArea = (W * H) / 28;
 
     for (var start = 0; start < W * H; start++) {
       if (!bin[start] || labels[start]) continue;
@@ -136,7 +201,6 @@
       var quad = quadOf(pts);
       if (!quad) continue;
 
-      // клетки 6×6: каждую сэмплируем 5 точками, чтобы пережить шум
       var Hq = homography([[0, 0], [6, 0], [6, 6], [0, 6]], quad);
       var samples = [];
       var offs = [[0.5, 0.5], [0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]];
@@ -153,7 +217,7 @@
       }
       var mn = Infinity, mx = -Infinity;
       samples.forEach(function (v) { if (v < mn) mn = v; if (v > mx) mx = v; });
-      if (mx - mn < 35) continue;
+      if (mx - mn < 32) continue;
       var mid = (mn + mx) / 2;
       var cells = samples.map(function (v) { return v < mid ? 0 : 1; });
 
@@ -172,310 +236,320 @@
 
       var cx = (quad[0][0] + quad[1][0] + quad[2][0] + quad[3][0]) / 4;
       var cy = (quad[0][1] + quad[1][1] + quad[2][1] + quad[3][1]) / 4;
-      found.push({ kind: hit.kind, corner: hit.corner, center: [cx, cy] });
+      found.push({ id: hit.id, corner: hit.corner, center: [cx, cy] });
     }
     return found;
   }
 
-  // ── контур на канвасе ────────────────────────────────────────────────────
-  function contourPath(ctx, fish, toPx) {
-    ctx.beginPath();
-    fish.contourModel.forEach(function (p, i) {
-      var pt = toPx(p);
-      if (i === 0) ctx.moveTo(pt[0], pt[1]); else ctx.lineTo(pt[0], pt[1]);
-    });
-    ctx.closePath();
-  }
+  // Попытка выровнять лист по 4 угловым меткам
+  function rectifySheet(source, manifest, sideFilter) {
+    var sw = source.width || source.naturalWidth;
+    var sh = source.height || source.naturalHeight;
+    var k = Math.min(1, WORK_MAX / Math.max(sw, sh));
+    var W = Math.round(sw * k);
+    var H = Math.round(sh * k);
 
-  // ── главный пайплайн ─────────────────────────────────────────────────────
-  function processPhoto(source, manifest) {
-    return new Promise(function (resolve, reject) {
-      var sw = source.width || source.naturalWidth || source.videoWidth;
-      var sh = source.height || source.naturalHeight || source.videoHeight;
-      var k = Math.min(1, WORK_MAX / Math.max(sw, sh));
-      var W = Math.round(sw * k), H = Math.round(sh * k);
+    var photo = document.createElement('canvas');
+    photo.width = W;
+    photo.height = H;
+    var pctx = photo.getContext('2d', { willReadFrequently: true });
+    pctx.drawImage(source, 0, 0, W, H);
+    var data = pctx.getImageData(0, 0, W, H).data;
 
-      var photo = document.createElement('canvas');
-      photo.width = W; photo.height = H;
-      var pctx = photo.getContext('2d', { willReadFrequently: true });
-      pctx.drawImage(source, 0, 0, W, H);
-      var data = pctx.getImageData(0, 0, W, H).data;
+    var gray = new Float32Array(W * H), mean = 0;
+    for (var i = 0; i < W * H; i++) {
+      gray[i] = data[i * 4] * 0.35 + data[i * 4 + 1] * 0.5 + data[i * 4 + 2] * 0.15;
+      mean += gray[i];
+    }
+    mean /= W * H;
 
-      var gray = new Float32Array(W * H), mean = 0;
-      for (var i = 0; i < W * H; i++) {
-        gray[i] = (data[i * 4] * 0.35 + data[i * 4 + 1] * 0.5 + data[i * 4 + 2] * 0.15);
-        mean += gray[i];
-      }
-      mean /= W * H;
+    var lookup = buildLookup(manifest, sideFilter);
+    var matchedTpl = null, cornersMap = null, bestCount = 0;
+    var tries = [0.55, 0.45, 0.65, 0.72, 0.38];
 
-      // подбираем порог, пока у какого-то вида не найдутся все 4 угла
-      var lookup = buildLookup(manifest);
-      var byKind = null, kind = null, bestFound = 0;
-      var tries = [0.55, 0.45, 0.65, 0.72, 0.38];
-      for (var t = 0; t < tries.length && !kind; t++) {
-        var found = findMarkers(gray, W, H, mean * tries[t], lookup);
-        bestFound = Math.max(bestFound, found.length);
-        var groups = {};
-        found.forEach(function (f) {
-          groups[f.kind] = groups[f.kind] || {};
-          groups[f.kind][f.corner] = f.center;
-        });
-        for (var kd in groups) {
-          if (['tl', 'tr', 'bl', 'br'].every(function (c) { return groups[kd][c]; })) {
-            kind = kd;
-            byKind = groups[kd];
-            break;
-          }
+    for (var t = 0; t < tries.length && !matchedTpl; t++) {
+      var found = findMarkers(gray, W, H, mean * tries[t], lookup);
+      bestCount = Math.max(bestCount, found.length);
+      var groups = {};
+      found.forEach(function (f) {
+        groups[f.id] = groups[f.id] || {};
+        groups[f.id][f.corner] = f.center;
+      });
+      for (var id in groups) {
+        if (['tl', 'tr', 'bl', 'br'].every(function (c) { return groups[id][c]; })) {
+          matchedTpl = manifest.templates.find(function (tpl) { return tpl.id === id; });
+          cornersMap = groups[id];
+          break;
         }
       }
+    }
 
-      if (!kind) {
-        reject(new Error(window.I18N
-          ? window.I18N.t('cap.err.markers', { n: bestFound })
-          : 'Нашёл меток: ' + bestFound + ' из 4. Сфотографируй весь лист целиком, ' +
-            'при хорошем свете и без бликов — все четыре чёрных квадрата должны быть в кадре.'));
+    if (!matchedTpl) {
+      return { detected: false, markersFound: bestCount, canvas: photo };
+    }
+
+    var mmPos = manifest.sheet.markerPositions;
+    var half = manifest.sheet.marker.size / 2;
+    var order = ['tl', 'tr', 'br', 'bl'];
+    var srcPts = order.map(function (c) {
+      return [(mmPos[c][0] + half) * PX_PER_MM, (mmPos[c][1] + half) * PX_PER_MM];
+    });
+    var dstPts = order.map(function (c) { return cornersMap[c]; });
+    var Hrect = homography(srcPts, dstPts);
+
+    var SW = Math.round(manifest.sheet.w * PX_PER_MM);
+    var SH = Math.round(manifest.sheet.h * PX_PER_MM);
+    var sheet = document.createElement('canvas');
+    sheet.width = SW;
+    sheet.height = SH;
+    var sctx = sheet.getContext('2d', { willReadFrequently: true });
+    var simg = sctx.createImageData(SW, SH);
+
+    for (var y = 0; y < SH; y++) {
+      for (var x = 0; x < SW; x++) {
+        var pt = applyH(Hrect, x, y);
+        var xi = Math.round(pt[0]), yi = Math.round(pt[1]);
+        var o = (y * SW + x) * 4;
+        if (xi >= 0 && yi >= 0 && xi < W && yi < H) {
+          var si = (yi * W + xi) * 4;
+          simg.data[o] = data[si];
+          simg.data[o + 1] = data[si + 1];
+          simg.data[o + 2] = data[si + 2];
+        } else {
+          simg.data[o] = simg.data[o + 1] = simg.data[o + 2] = 255;
+        }
+        simg.data[o + 3] = 255;
+      }
+    }
+    sctx.putImageData(simg, 0, 0);
+
+    return {
+      detected: true,
+      markersFound: 4,
+      template: matchedTpl,
+      canvas: sheet
+    };
+  }
+
+  // Вырезание звезды с поддержкой ручной подстройки:
+  // mode: 'sheet' (авто по меткам листа) или 'manual' (пользователь крутит/масштабирует/сдвигает)
+  function renderStarCutout(sourceCanvas, template, adjust) {
+    adjust = adjust || {};
+    var dx = Number(adjust.dx || 0);       // доля от размера [-0.4..0.4]
+    var dy = Number(adjust.dy || 0);
+    var scale = Number(adjust.scale || 1); // 0.5..2.0
+    var rotDeg = Number(adjust.rot || 0);
+    var whiteBoost = Number(adjust.boost || 0); // 0..0.4 мягкое осветление бумаги
+
+    var out = document.createElement('canvas');
+    out.width = CUTOUT_SIZE;
+    out.height = CUTOUT_SIZE;
+    var ctx = out.getContext('2d');
+
+    if (template && template.contourMM && adjust.mode === 'sheet') {
+      // Вырезаем точно по координатам выровненного листа А4
+      var bb = template.bboxMM;
+      var bw = bb.x1 - bb.x0;
+      var bh = bb.y1 - bb.y0;
+      var sideMM = Math.max(bw, bh);
+      var cxMM = (bb.x0 + bb.x1) / 2;
+      var cyMM = (bb.y0 + bb.y1) / 2;
+      var pxPerMM = (CUTOUT_SIZE * 0.92) / sideMM;
+
+      function mmToOut(p) {
+        return [
+          CUTOUT_SIZE / 2 + (p[0] - cxMM) * pxPerMM,
+          CUTOUT_SIZE / 2 + (p[1] - cyMM) * pxPerMM
+        ];
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      template.contourMM.forEach(function (p, i) {
+        var pt = mmToOut(p);
+        if (i === 0) ctx.moveTo(pt[0], pt[1]);
+        else ctx.lineTo(pt[0], pt[1]);
+      });
+      ctx.closePath();
+      ctx.clip();
+
+      // Применяем ручную микро-коррекцию пользователя поверх выровненного листа
+      ctx.translate(CUTOUT_SIZE / 2 + dx * CUTOUT_SIZE, CUTOUT_SIZE / 2 + dy * CUTOUT_SIZE);
+      ctx.rotate((rotDeg * Math.PI) / 180);
+      ctx.scale(scale, scale);
+
+      var srcW = sourceCanvas.width;
+      var srcH = sourceCanvas.height;
+      var sheetScale = (pxPerMM / PX_PER_MM);
+      ctx.drawImage(
+        sourceCanvas,
+        -cxMM * PX_PER_MM * sheetScale,
+        -cyMM * PX_PER_MM * sheetScale,
+        srcW * sheetScale,
+        srcH * sheetScale
+      );
+      ctx.restore();
+
+      // Деликатно убираем серый контур шаблона по самому краю
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      template.contourMM.forEach(function (p, i) {
+        var pt = mmToOut(p);
+        if (i === 0) ctx.moveTo(pt[0], pt[1]);
+        else ctx.lineTo(pt[0], pt[1]);
+      });
+      ctx.closePath();
+      ctx.lineWidth = Math.max(2, 1.3 * pxPerMM);
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      // Ручной режим: накладываем маску выбранного шаблона (или скруглённого квадрата) по центру
+      ctx.save();
+      if (template && template.contourMM) {
+        var bb2 = template.bboxMM;
+        var s2 = (CUTOUT_SIZE * 0.9) / Math.max(bb2.x1 - bb2.x0, bb2.y1 - bb2.y0);
+        var cx2 = (bb2.x0 + bb2.x1) / 2;
+        var cy2 = (bb2.y0 + bb2.y1) / 2;
+        ctx.beginPath();
+        template.contourMM.forEach(function (p, i) {
+          var x = CUTOUT_SIZE / 2 + (p[0] - cx2) * s2;
+          var y = CUTOUT_SIZE / 2 + (p[1] - cy2) * s2;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.clip();
+      } else {
+        // Если выбрано без фигурной маски — аккуратный скруглённый прямоугольник
+        var pad = 40, r = 48;
+        ctx.beginPath();
+        ctx.moveTo(pad + r, pad);
+        ctx.lineTo(CUTOUT_SIZE - pad - r, pad);
+        ctx.quadraticCurveTo(CUTOUT_SIZE - pad, pad, CUTOUT_SIZE - pad, pad + r);
+        ctx.lineTo(CUTOUT_SIZE - pad, CUTOUT_SIZE - pad - r);
+        ctx.quadraticCurveTo(CUTOUT_SIZE - pad, CUTOUT_SIZE - pad, CUTOUT_SIZE - pad - r, CUTOUT_SIZE - pad);
+        ctx.lineTo(pad + r, CUTOUT_SIZE - pad);
+        ctx.quadraticCurveTo(pad, CUTOUT_SIZE - pad, pad, CUTOUT_SIZE - pad - r);
+        ctx.lineTo(pad, pad + r);
+        ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+        ctx.closePath();
+        ctx.clip();
+      }
+
+      var fit = Math.max(CUTOUT_SIZE / sourceCanvas.width, CUTOUT_SIZE / sourceCanvas.height) * scale;
+      ctx.translate(CUTOUT_SIZE / 2 + dx * CUTOUT_SIZE, CUTOUT_SIZE / 2 + dy * CUTOUT_SIZE);
+      ctx.rotate((rotDeg * Math.PI) / 180);
+      ctx.drawImage(
+        sourceCanvas,
+        (-sourceCanvas.width * fit) / 2,
+        (-sourceCanvas.height * fit) / 2,
+        sourceCanvas.width * fit,
+        sourceCanvas.height * fit
+      );
+      ctx.restore();
+    }
+
+    if (whiteBoost > 0.01) {
+      var imgData = ctx.getImageData(0, 0, CUTOUT_SIZE, CUTOUT_SIZE);
+      var d = imgData.data;
+      var mul = 1 + whiteBoost * 0.45;
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] === 0) continue;
+        d[i] = Math.min(255, d[i] * mul);
+        d[i + 1] = Math.min(255, d[i + 1] * mul);
+        d[i + 2] = Math.min(255, d[i + 2] * mul);
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    return out;
+  }
+
+  // Выделяем область анкеты из выровненной обратной стороны для более чёткого OCR
+  function cropBackForOcr(sheetCanvas, detected) {
+    if (!detected) return sheetCanvas;
+    var w = sheetCanvas.width;
+    var h = sheetCanvas.height;
+    // Рабочая область анкеты на листе A4 (x: 20..190 мм, y: 30..268 мм)
+    var x0 = Math.round((20 / 210) * w);
+    var y0 = Math.round((30 / 297) * h);
+    var cw = Math.round((170 / 210) * w);
+    var ch = Math.round((238 / 297) * h);
+    var out = document.createElement('canvas');
+    out.width = cw;
+    out.height = ch;
+    out.getContext('2d').drawImage(sheetCanvas, x0, y0, cw, ch, 0, 0, cw, ch);
+    return out;
+  }
+
+  // Бесплатный клиентский OCR fallback через Tesseract.js (загружается лениво только при отказе серверного OCR)
+  async function runClientFallbackOcr(dataUrl, onProgress) {
+    if (!global.Tesseract) {
+      await new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        s.onload = resolve;
+        s.onerror = function () { reject(new Error('Не удалось загрузить локальный OCR')); };
+        document.head.appendChild(s);
+      });
+    }
+    var res = await global.Tesseract.recognize(dataUrl, 'rus', {
+      logger: function (m) {
+        if (onProgress && m.status === 'recognizing text') {
+          onProgress(Math.round((m.progress || 0) * 100));
+        }
+      }
+    });
+    return parseRawRussianSheet(res && res.data ? res.data.text : '');
+  }
+
+  function parseRawRussianSheet(text) {
+    var lines = String(text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var name = '';
+    var answers = { game: '', movie: '', music: '', hobby: '', dream: '', talent: '' };
+    var keys = ['game', 'movie', 'music', 'hobby', 'dream', 'talent'];
+    var curIdx = -1;
+
+    lines.forEach(function (line) {
+      if (/имя/i.test(line) && curIdx === -1) {
+        var after = line.replace(/.*имя[^:]*:/i, '').trim();
+        if (after) name = after;
         return;
       }
-
-      var fish = manifest.fish.filter(function (f) { return f.name === kind; })[0];
-
-      // ── выравнивание листа по центрам меток ──
-      var mmPos = manifest.sheet.markerPositions;
-      var half = manifest.sheet.marker.size / 2;
-      var order = ['tl', 'tr', 'br', 'bl'];
-      var srcPts = order.map(function (c) { return [(mmPos[c][0] + half) * PX_PER_MM, (mmPos[c][1] + half) * PX_PER_MM]; });
-      var dstPts = order.map(function (c) { return byKind[c]; });
-      var Hrect = homography(srcPts, dstPts);   // лист(px) → фото(px)
-
-      var SW = Math.round(manifest.sheet.w * PX_PER_MM);
-      var SH = Math.round(manifest.sheet.h * PX_PER_MM);
-      var sheet = document.createElement('canvas');
-      sheet.width = SW; sheet.height = SH;
-      var sctx = sheet.getContext('2d', { willReadFrequently: true });
-      var simg = sctx.createImageData(SW, SH);
-      for (var y = 0; y < SH; y++) {
-        for (var x = 0; x < SW; x++) {
-          var pt = applyH(Hrect, x, y);
-          var xi = Math.round(pt[0]), yi = Math.round(pt[1]);
-          var o = (y * SW + x) * 4;
-          if (xi >= 0 && yi >= 0 && xi < W && yi < H) {
-            var si = (yi * W + xi) * 4;
-            simg.data[o] = data[si]; simg.data[o + 1] = data[si + 1]; simg.data[o + 2] = data[si + 2];
-          } else {
-            simg.data[o] = simg.data[o + 1] = simg.data[o + 2] = 255;
-          }
-          simg.data[o + 3] = 255;
-        }
+      var mQ = /^([1-6])[.)]\s*(.*)$/.exec(line);
+      if (mQ) {
+        curIdx = Number(mQ[1]) - 1;
+        // Убираем текст самого печатного вопроса, если он попал в строку
+        var clean = mQ[2]
+          .replace(/^(какая|какой|какую|чем|куда|что)[^?]*\?/i, '')
+          .trim();
+        if (clean) answers[keys[curIdx]] = (answers[keys[curIdx]] + ' ' + clean).trim();
+        return;
       }
+      if (/любимая игра/i.test(line)) { curIdx = 0; return; }
+      if (/фильм|мультфильм/i.test(line)) { curIdx = 1; return; }
+      if (/музык/i.test(line)) { curIdx = 2; return; }
+      if (/свободное время/i.test(line)) { curIdx = 3; return; }
+      if (/мечтаю отправиться/i.test(line)) { curIdx = 4; return; }
+      if (/особенно хорошо/i.test(line)) { curIdx = 5; return; }
 
-      // ── баланс белого по бумаге вокруг рыбы ──
-      var st = fish.sheetTransform;
-      var bz = fish.bboxModel.z, by = fish.bboxModel.y;
-      var cropMM = {
-        x0: st.ox + st.scale * bz[0], x1: st.ox + st.scale * bz[1],
-        y0: st.oy - st.scale * by[1], y1: st.oy - st.scale * by[0]
-      };
-      var wr = [0, 0, 0], wn = 0;
-      var wa = manifest.sheet.work;
-      for (var wy = wa.y0; wy < wa.y1; wy += 3) {
-        for (var wx = wa.x0; wx < wa.x1; wx += 3) {
-          if (wx > cropMM.x0 - 6 && wx < cropMM.x1 + 6 && wy > cropMM.y0 - 6 && wy < cropMM.y1 + 6) continue;
-          var pi = ((wy * PX_PER_MM | 0) * SW + (wx * PX_PER_MM | 0)) * 4;
-          var lum = (simg.data[pi] + simg.data[pi + 1] + simg.data[pi + 2]) / 3;
-          if (lum > 90) { wr[0] += simg.data[pi]; wr[1] += simg.data[pi + 1]; wr[2] += simg.data[pi + 2]; wn++; }
-        }
+      if (curIdx >= 0 && curIdx < 6) {
+        answers[keys[curIdx]] = (answers[keys[curIdx]] + ' ' + line).trim();
       }
-      var gain = [1, 1, 1];
-      if (wn > 20) {
-        for (var ch = 0; ch < 3; ch++) {
-          gain[ch] = Math.min(2.4, Math.max(0.8, 247 / (wr[ch] / wn)));
-        }
-      }
-      for (var p2 = 0; p2 < SW * SH; p2++) {
-        simg.data[p2 * 4] = Math.min(255, simg.data[p2 * 4] * gain[0]);
-        simg.data[p2 * 4 + 1] = Math.min(255, simg.data[p2 * 4 + 1] * gain[1]);
-        simg.data[p2 * 4 + 2] = Math.min(255, simg.data[p2 * 4 + 2] * gain[2]);
-      }
-      sctx.putImageData(simg, 0, 0);
-
-      // ── текстура: кадр по bbox контура, фон — средний цвет раскраски ──
-      var cropW = cropMM.x1 - cropMM.x0, cropH = cropMM.y1 - cropMM.y0;
-      var TH = Math.round(TEX_W * cropH / cropW);
-      var tex = document.createElement('canvas');
-      tex.width = TEX_W; tex.height = TH;
-      var tctx = tex.getContext('2d');
-
-      function mmToTex(p) {   // модельные (z,y) → пиксели текстуры
-        return [
-          (st.ox + st.scale * p[0] - cropMM.x0) / cropW * TEX_W,
-          (st.oy - st.scale * p[1] - cropMM.y0) / cropH * TH
-        ];
-      }
-
-      // Маска раскраски с «выеденной» печатной обводкой: заливка контура минус
-      // штрих вдоль самого контура. Обводка на листе 1.6 мм по центру линии
-      // плюс размытие печати и фото — срезаем по TRIM_MM с каждой стороны.
-      // Контур стал тоньше и светлее, поэтому и полоса уже: у рыбки остаётся
-      // больше детского рисунка по краю.
-      var TRIM_MM = 1.8;
-      var pxPerMMTex = TEX_W / cropW;
-      var maskCv = document.createElement('canvas');
-      maskCv.width = TEX_W; maskCv.height = TH;
-      var mctx = maskCv.getContext('2d');
-      contourPath(mctx, fish, mmToTex);
-      mctx.fillStyle = '#fff';
-      mctx.fill();
-      mctx.globalCompositeOperation = 'destination-out';
-      contourPath(mctx, fish, mmToTex);
-      mctx.lineWidth = TRIM_MM * 2 * pxPerMMTex;
-      mctx.lineJoin = 'round';
-      mctx.lineCap = 'round';
-      mctx.stroke();
-      var mask = mctx.getImageData(0, 0, TEX_W, TH).data;
-
-      tctx.drawImage(sheet,
-        cropMM.x0 * PX_PER_MM, cropMM.y0 * PX_PER_MM, cropW * PX_PER_MM, cropH * PX_PER_MM,
-        0, 0, TEX_W, TH);
-      var img = tctx.getImageData(0, 0, TEX_W, TH);
-      var d = img.data;
-      var N = TEX_W * TH;
-
-      var filled = new Uint8Array(N);
-      var ar = [0, 0, 0], an = 0;
-      for (var fi = 0; fi < N; fi++) {
-        if (mask[fi * 4 + 3] > 128) {
-          filled[fi] = 1;
-          if (fi % 13 === 0) { ar[0] += d[fi * 4]; ar[1] += d[fi * 4 + 1]; ar[2] += d[fi * 4 + 2]; an++; }
-        }
-      }
-      var avg = an ? [ar[0] / an | 0, ar[1] / an | 0, ar[2] / an | 0] : [220, 214, 200];
-
-      // Цвета раскраски вытягиваем наружу за срезанный край: волна дилатации —
-      // на краях рыбки продолжается детский рисунок, а не чёрная кайма.
-      var passes = Math.ceil(TRIM_MM * pxPerMMTex) + 6;
-      for (var p = 0; p < passes; p++) {
-        var next = new Uint8Array(filled);
-        var changed = false;
-        for (var y = 0; y < TH; y++) {
-          for (var x = 0; x < TEX_W; x++) {
-            var i = y * TEX_W + x;
-            if (filled[i]) continue;
-            var sr = 0, sg = 0, sb = 0, c = 0;
-            if (x > 0 && filled[i - 1]) { sr += d[(i - 1) * 4]; sg += d[(i - 1) * 4 + 1]; sb += d[(i - 1) * 4 + 2]; c++; }
-            if (x < TEX_W - 1 && filled[i + 1]) { sr += d[(i + 1) * 4]; sg += d[(i + 1) * 4 + 1]; sb += d[(i + 1) * 4 + 2]; c++; }
-            if (y > 0 && filled[i - TEX_W]) { sr += d[(i - TEX_W) * 4]; sg += d[(i - TEX_W) * 4 + 1]; sb += d[(i - TEX_W) * 4 + 2]; c++; }
-            if (y < TH - 1 && filled[i + TEX_W]) { sr += d[(i + TEX_W) * 4]; sg += d[(i + TEX_W) * 4 + 1]; sb += d[(i + TEX_W) * 4 + 2]; c++; }
-            if (c) {
-              d[i * 4] = sr / c; d[i * 4 + 1] = sg / c; d[i * 4 + 2] = sb / c;
-              next[i] = 1;
-              changed = true;
-            }
-          }
-        }
-        filled = next;
-        if (!changed) break;
-      }
-      for (var ri = 0; ri < N; ri++) {
-        if (!filled[ri]) { d[ri * 4] = avg[0]; d[ri * 4 + 1] = avg[1]; d[ri * 4 + 2] = avg[2]; }
-      }
-      tctx.putImageData(img, 0, 0);
-
-      // ── «Ярче цвета» ──
-      // Светлый карандаш на рыбке почти не виден. Голая яркость не лечит:
-      // темнеет и бумага между штрихами, рисунок серее, а не сочнее. Поэтому
-      // усиливаем «чернила» (255−c растягивается — белая бумага на месте)
-      // и следом насыщенность вокруг собственной яркости пикселя.
-      // Сырые пиксели держим отдельно: ползунок всегда крутит оригинал,
-      // а не результат прошлого положения.
-      var raw = new Uint8ClampedArray(d);
-
-      function boostPixels(v) {
-        if (v <= 0) { d.set(raw); return; }
-        var g = 1 + v * 1.6;
-        var s = 1 + v * 1.4;
-        for (var bi = 0; bi < N; bi++) {
-          var o2 = bi * 4;
-          var r = 255 - (255 - raw[o2]) * g;
-          var gr = 255 - (255 - raw[o2 + 1]) * g;
-          var b = 255 - (255 - raw[o2 + 2]) * g;
-          if (r < 0) r = 0;
-          if (gr < 0) gr = 0;
-          if (b < 0) b = 0;
-          var l = r * 0.299 + gr * 0.587 + b * 0.114;
-          d[o2] = l + (r - l) * s;          // Uint8Clamped сам режет 0..255
-          d[o2 + 1] = l + (gr - l) * s;
-          d[o2 + 2] = l + (b - l) * s;
-        }
-      }
-
-      // Авто-положение: меряем силу штриха (80-й перцентиль темноты) внутри
-      // контура. Фломастер и так сочный — ноль; светлый карандаш — ощутимый
-      // буст. Почти пустой лист не трогаем: усиливать там нечего, а шум
-      // бумаги проступил бы пятнами.
-      var inks = [];
-      for (var mi = 0; mi < N; mi += 7) {
-        if (mask[mi * 4 + 3] > 128) {
-          inks.push(255 - (raw[mi * 4] * 0.299 + raw[mi * 4 + 1] * 0.587 + raw[mi * 4 + 2] * 0.114));
-        }
-      }
-      inks.sort(function (a, b) { return a - b; });
-      var p80 = inks.length ? inks[(inks.length * 0.8) | 0] : 0;
-      var auto = p80 < 10 ? 0 : Math.max(0, Math.min(0.8, (115 - p80) / 115));
-
-      // ── превью для телефона: рыбка на тёмном фоне ──
-      var PV_W = 640, PV_H = Math.round(PV_W * cropH / cropW);
-      var pv = document.createElement('canvas');
-      pv.width = PV_W; pv.height = PV_H;
-      var pvctx = pv.getContext('2d');
-      function mmToPv(p) {
-        return [
-          (st.ox + st.scale * p[0] - cropMM.x0) / cropW * PV_W,
-          (st.oy - st.scale * p[1] - cropMM.y0) / cropH * PV_H
-        ];
-      }
-      function drawPreview() {
-        pvctx.fillStyle = '#0a2233';
-        pvctx.fillRect(0, 0, PV_W, PV_H);
-        pvctx.save();
-        contourPath(pvctx, fish, mmToPv);
-        pvctx.clip();
-        pvctx.drawImage(tex, 0, 0, PV_W, PV_H);
-        pvctx.restore();
-        contourPath(pvctx, fish, mmToPv);
-        pvctx.strokeStyle = 'rgba(255,255,255,.85)';
-        pvctx.lineWidth = 3;
-        pvctx.stroke();
-      }
-
-      var boost = {
-        auto: auto,
-        value: 0,
-        texCanvas: tex,
-        pvCanvas: pv,
-        set: function (v) {
-          boost.value = v;
-          boostPixels(v);
-          tctx.putImageData(img, 0, 0);
-          drawPreview();
-        },
-        // dataURL — только по требованию: на каждое движение ползунка PNG
-        // кодировать дорого, а нужен он один раз, при отправке в аквариум
-        bake: function () {
-          return { texture: tex.toDataURL('image/png'), preview: pv.toDataURL('image/png') };
-        }
-      };
-      boost.set(auto);
-
-      resolve({
-        kind: kind,
-        title: fish.title,
-        titles: fish.titles || null,   // название вида на языках сайта
-        texture: tex.toDataURL('image/png'),
-        preview: pv.toDataURL('image/png'),
-        boost: boost
-      });
     });
+
+    return { name: name, answers: answers };
   }
 
-  window.FishCapture = { processPhoto: processPhoto };
-})();
+  global.NebosvodCapture = {
+    fileToImage: fileToImage,
+    imageToDataUrl: imageToDataUrl,
+    rotateCanvas: rotateCanvas,
+    rectifySheet: rectifySheet,
+    renderStarCutout: renderStarCutout,
+    cropBackForOcr: cropBackForOcr,
+    runClientFallbackOcr: runClientFallbackOcr
+  };
+})(window);

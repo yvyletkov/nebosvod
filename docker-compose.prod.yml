@@ -1,39 +1,21 @@
-# Аквариум за Traefik: сервер отдаёт страницы по HTTP внутри докер-сети,
-# наружу торчит только прокси — он же держит HTTPS и сертификат. Своего
-# прокси у аквариума нет намеренно: 80 и 443 на сервере уже заняты Traefik,
-# и второй туда не встанет.
-#
-# Что нужно рядом с этим файлом:
-#   .env    — DOMAIN=aquarium.mrmot9i.com
-#   pack/   — собранный пак моделей (в репозиторий он не входит)
-#   data/   — аквариумы; создаётся сам, но владельца проставить надо (uid 1000)
-#
-# Сеть web общая и живёт отдельно от этого файла — её держит Traefik.
-# Проверить, что она на месте: docker network ls | grep web
-
 services:
-  aqua:
+  nebosvod:
     build: .
-    image: aqua:latest
-    container_name: aqua
+    image: nebosvod:latest
+    container_name: nebosvod
     restart: unless-stopped
     environment:
-      # Пределы на случай, когда ссылку узнал кто-то лишний. Подробности —
-      # в LIMITS в server.js.
-      AQUA_MAX_TANKS: ${AQUA_MAX_TANKS:-200}
-      AQUA_TANKS_PER_HOUR: ${AQUA_TANKS_PER_HOUR:-5}
-      AQUA_MAX_FISH: ${AQUA_MAX_FISH:-40}
-      AQUA_MAX_BG: ${AQUA_MAX_BG:-8}
-      AQUA_MAX_DATA_MB: ${AQUA_MAX_DATA_MB:-2048}
-      # Аквариум-витрина: главная показывает новичкам кнопку «Посмотреть
-      # живой аквариум». Пусто — кнопки нет.
-      AQUA_DEMO_TANK: ${AQUA_DEMO_TANK:-}
+      PORT: 8000
+      POLZA_API_KEY: ${POLZA_API_KEY:-}
+      POLZA_OCR_MODEL: ${POLZA_OCR_MODEL:-openai/gpt-4o-mini}
+      OCR_API_BASE: ${OCR_API_BASE:-https://polza.ai/api/v1}
+      SKY_MAX_ROOMS: ${SKY_MAX_ROOMS:-300}
+      SKY_ROOMS_PER_HOUR: ${SKY_ROOMS_PER_HOUR:-10}
+      SKY_MAX_STARS: ${SKY_MAX_STARS:-120}
+      SKY_OCR_PER_HOUR: ${SKY_OCR_PER_HOUR:-80}
+      SKY_MAX_DATA_MB: ${SKY_MAX_DATA_MB:-4096}
     volumes:
-      # Аквариумы переживают пересборку образа. Обычная папка, а не том:
-      # внутри детские рисунки, и бэкап их архивом проще, чем через docker.
       - ./data:/app/data
-      # Купленный пак: лежит на сервере, в git его нет. Только чтение.
-      - ./pack:/app/assets/models/pack:ro
     expose:
       - "8000"
     networks:
@@ -41,14 +23,12 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=web"
-      - "traefik.http.routers.aqua.rule=Host(`${DOMAIN}`)"
-      - "traefik.http.routers.aqua.entrypoints=websecure"
-      - "traefik.http.routers.aqua.tls.certresolver=letsencrypt"
-      - "traefik.http.services.aqua.loadbalancer.server.port=8000"
-      # Сцена тянет three.js и модели рыб — сжатие заметно ускоряет первую
-      # загрузку. Картинки Traefik не жмёт: они и так сжаты.
-      - "traefik.http.middlewares.aqua-compress.compress=true"
-      - "traefik.http.routers.aqua.middlewares=aqua-compress"
+      - "traefik.http.routers.nebosvod.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.nebosvod.entrypoints=websecure"
+      - "traefik.http.routers.nebosvod.tls.certresolver=letsencrypt"
+      - "traefik.http.services.nebosvod.loadbalancer.server.port=8000"
+      - "traefik.http.middlewares.nebosvod-compress.compress=true"
+      - "traefik.http.routers.nebosvod.middlewares=nebosvod-compress"
 
 networks:
   web:

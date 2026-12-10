@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>НЕБОСВОД</title>
+<link rel="stylesheet" href="/assets/ui.css">
+<style>
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  #cosmos {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background:
+      radial-gradient(1200px 800px at 20% 15%, rgba(30, 58, 138, 0.36), transparent 62%),
+      radial-gradient(900px 700px at 82% 80%, rgba(76, 29, 149, 0.25), transparent 58%),
+      radial-gradient(circle at 50% 50%, #08122b 0%, #030714 100%);
+  }
+
+  /* Верхний HUD */
+  .hud-top {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    z-index: 10;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    pointer-events: none;
+  }
+  .hud-top > * { pointer-events: auto; }
+
+  .brand {
+    padding: 12px 16px;
+    max-width: 440px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: clamp(18px, 2.6vw, 24px);
+    letter-spacing: 0.14em;
+    font-weight: 800;
+    background: linear-gradient(135deg, #ffffff 10%, #bae6fd 65%, #fcd34d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .class-pill {
+    font-size: 12px;
+    color: var(--cyan);
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(125, 211, 252, 0.3);
+    background: rgba(125, 211, 252, 0.1);
+  }
+  .motto {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .hud-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  /* Поиск «Найди свою звезду» */
+  .search-wrap {
+    position: relative;
+    width: 220px;
+  }
+  .search-input {
+    width: 100%;
+    padding: 9px 14px 9px 34px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(9, 17, 42, 0.78);
+    color: var(--ink);
+    font-size: 13px;
+    backdrop-filter: blur(12px);
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--cyan); }
+  .search-ico {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 13px;
+    pointer-events: none;
+  }
+  .search-drop {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    overflow-y: auto;
+    display: none;
+    padding: 6px;
+    z-index: 25;
+  }
+  .search-drop.on { display: block; }
+  .search-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    font-size: 13px;
+  }
+  .search-item:hover { background: rgba(125, 211, 252, 0.14); }
+  .search-item small { color: var(--muted); font-size: 11px; }
+
+  /* Нижняя панель */
+  .hud-bottom {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 10;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    pointer-events: none;
+    flex-wrap: wrap;
+  }
+  .hud-bottom > * { pointer-events: auto; }
+  .bottom-left, .bottom-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Баннер «Звезда недели» */
+  .week-banner {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-color: rgba(252, 211, 77, 0.45);
+    background: rgba(24, 19, 8, 0.84);
+    max-width: 480px;
+  }
+  .week-banner.on { display: flex; }
+  .week-badge {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--gold);
+  }
+  .week-fact { font-size: 13px; color: var(--ink); }
+
+  /* Панель «Созвездия совпадений» */
+  .drawer {
+    position: fixed;
+    top: 86px;
+    right: 16px;
+    bottom: 76px;
+    width: min(340px, calc(100vw - 32px));
+    z-index: 18;
+    padding: 18px;
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .drawer.on { display: flex; }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .drawer-head h2 { margin: 0; font-size: 16px; }
+  .drawer-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 4px;
+  }
+  .cluster-btn {
+    text-align: left;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(15, 25, 56, 0.58);
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .cluster-btn:hover { border-color: var(--cyan); }
+  .cluster-btn.active {
+    border-color: var(--cyan);
+    background: rgba(125, 211, 252, 0.16);
+  }
+  .cluster-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .cluster-cat {
+    font-size: 11px;
+    color: var(--cyan);
+    margin-top: 2px;
+  }
+  .cluster-names {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Пустое небо */
+  .empty-sky {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 8;
+    text-align: center;
+    padding: 28px 26px;
+    max-width: 420px;
+    display: none;
+  }
+  .empty-sky.on { display: block; }
+  .empty-sky h2 { margin: 0 0 8px; font-size: 20px; }
+  .empty-sky p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+
+  /* ── 3D-переворот звезды (ТЗ Раздел 4) ── */
+  .stage-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(3, 7, 20, 0.78);
+    backdrop-filter: blur(10px);
+  }
+  .stage-overlay.on { display: flex; }
+
+  .stage-shell {
+    width: 100%;
+    max-width: 560px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .card-scene {
+    width: 100%;
+    height: min(560px, 72vh);
+    perspective: 1500px;
+  }
+  .card-flipper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-flipper.flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 24px;
+    border: 1px solid rgba(148, 184, 255, 0.28);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 50px rgba(125, 211, 252, 0.12);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-front {
+    background:
+      radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.20), rgba(15, 23, 52, 0.92) 68%),
+      #060c1f;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 22px;
+    cursor: pointer;
+  }
+  .front-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .front-star-box {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 10px;
+  }
+  .front-star-box img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 16px 34px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 24px rgba(186, 230, 253, 0.25));
+    transition: transform .3s ease;
+  }
+  .card-front:hover .front-star-box img { transform: scale(1.03); }
+  .front-name {
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    margin: 4px 0 2px;
+  }
+  .front-hint {
+    font-size: 13px;
+    color: var(--cyan);
+  }
+
+  .card-back {
+    transform: rotateY(180deg);
+    background:
+      radial-gradient(600px 400px at 90% 0%, rgba(167, 139, 250, 0.16), transparent 60%),
+      linear-gradient(165deg, #0b1432 0%, #050a1a 100%);
+    padding: 20px 22px;
+  }
+  .back-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .back-head h2 { margin: 0; font-size: 21px; }
+  .back-year { font-size: 12px; color: var(--gold); }
+
+  .back-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 4px 6px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .qa-item {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(15, 25, 58, 0.56);
+    border: 1px solid rgba(148, 184, 255, 0.12);
+  }
+  .qa-q {
+    font-size: 11.5px;
+    color: var(--cyan);
+    margin-bottom: 3px;
+    font-weight: 600;
+  }
+  .qa-a {
+    font-size: 14.5px;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .qa-empty { color: var(--dim); font-style: italic; }
+
+  .trail-box {
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+  .trail-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--gold);
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+  .trail-item {
+    font-size: 13px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(252, 211, 77, 0.08);
+    border: 1px solid rgba(252, 211, 77, 0.22);
+    margin-bottom: 6px;
+  }
+  .trail-item small { color: var(--muted); display: block; font-size: 11px; margin-bottom: 2px; }
+
+  .stage-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Модалки (QR, Звезда недели, Оригинал фото) */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(3, 7, 20, 0.82);
+    backdrop-filter: blur(8px);
+  }
+  .modal-bg.on { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 460px;
+    padding: 22px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-card h3 { margin: 0 0 10px; font-size: 19px; }
+  .qr-box {
+    background: #fff;
+    padding: 12px;
+    border-radius: 14px;
+    width: fit-content;
+    margin: 12px auto;
+  }
+  .guess-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .orig-img {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    margin-top: 10px;
+  }
+
+  @media (max-width: 720px) {
+    .hud-top { flex-direction: column; align-items: stretch; }
+    .hud-controls { justify-content: flex-start; }
+    .search-wrap { width: 100%; }
+    .brand { max-width: none; padding: 10px 14px; }
+    .motto { font-size: 12px; }
+    .card-scene { height: min(500px, 70vh); }
+  }
+</style>
+</head>
+<body>
+<div id="cosmos"></div>
+
+<header class="hud-top">
+  <div class="glass-panel brand">
+    <div class="brand-row">
+      <h1>НЕБОСВОД</h1>
+      <span class="class-pill" id="classNameBadge">Загрузка…</span>
+      <select id="yearSelect" class="select" style="width:auto;padding:3px 8px;font-size:12px;display:none"></select>
+    </div>
+    <p class="motto">У каждого своя звезда. Вместе мы — целая вселенная.</p>
+  </div>
+
+  <div class="hud-controls">
+    <div class="search-wrap">
+      <span class="search-ico">🔍</span>
+      <input class="search-input" id="searchInput" placeholder="Найди свою звезду..." autocomplete="off">
+      <div class="glass-panel search-drop" id="searchDrop"></div>
+    </div>
+    <button type="button" class="btn" id="constellationsBtn">✦ Созвездия совпадений</button>
+    <a class="btn btn-primary" id="addStarLink" href="#">+ Добавить свою звезду</a>
+  </div>
+</header>
+
+<aside class="glass-panel drawer" id="constellationsDrawer">
+  <div class="drawer-head">
+    <h2>Созвездия совпадений</h2>
+    <button type="button" class="btn btn-sm" id="closeDrawerBtn">✕</button>
+  </div>
+  <div style="font-size:12.5px;color:var(--muted)">Выберите общий интерес, чтобы зажечь созвездие между звёздами класса:</div>
+  <button type="button" class="btn btn-sm" id="clearClusterBtn" style="display:none">Сбросить подсветку созвездия</button>
+  <div class="drawer-list" id="clustersList"></div>
+</aside>
+
+<div class="glass-panel empty-sky" id="emptySky">
+  <h2>Небосвод пока ждёт первые звёзды</h2>
+  <p>Распечатайте бумажные шаблоны, раскрасьте звезду, напишите ответы от руки на обратной стороне и отсканируйте обе стороны.</p>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+    <a class="btn btn-primary" id="emptyAddBtn" href="#">+ Добавить первую звезду</a>
+    <a class="btn" href="/print.html">Шаблоны для печати</a>
+  </div>
+</div>
+
+<footer class="hud-bottom">
+  <div class="bottom-left">
+    <div class="glass-panel week-banner" id="weekBanner">
+      <div>
+        <div class="week-badge">★ Звезда недели</div>
+        <div class="week-fact" id="weekFactText"></div>
+      </div>
+      <button type="button" class="btn btn-gold btn-sm" id="weekActionBtn">Угадать</button>
+    </div>
+  </div>
+  <div class="bottom-right">
+    <button type="button" class="btn btn-sm" id="resetCamBtn">Обзор неба</button>
+    <button type="button" class="btn btn-sm" id="shareBtn">Ссылка / QR</button>
+    <a class="btn btn-sm" href="/print.html" target="_blank">Печать шаблонов</a>
+    <a class="btn btn-sm" id="adminLink" href="#">Учитель</a>
+  </div>
+</footer>
+
+<!-- 3D-поворот выбранной звезды -->
+<div class="stage-overlay" id="stageOverlay">
+  <div class="stage-shell">
+    <div class="card-scene">
+      <div class="card-flipper" id="cardFlipper">
+        <div class="card-face card-front" id="cardFront">
+          <div class="front-top">
+            <span id="frontTemplateLabel">Звезда</span>
+            <span id="frontOrigBtn" style="text-decoration:underline;cursor:pointer">Оригинал фото</span>
+          </div>
+          <div class="front-star-box">
+            <img id="frontStarImg" alt="Звезда ребёнка">
+          </div>
+          <div>
+            <div class="front-name" id="frontName"></div>
+            <div class="front-hint">Нажмите, чтобы повернуть звезду ↻</div>
+          </div>
+        </div>
+
+        <div class="card-face card-back">
+          <div class="back-head">
+            <div>
+              <h2 id="backName"></h2>
+              <div class="back-year" id="backYear"></div>
+            </div>
+            <button type="button" class="btn btn-sm" id="flipBackBtn">↺ Лицевая сторона</button>
+          </div>
+          <div class="back-scroll" id="backScroll"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-bar">
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn btn-sm" id="prevStarBtn">← Предыдущая</button>
+        <button type="button" class="btn btn-sm" id="nextStarBtn">Следующая →</button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn btn-primary btn-sm" id="flipMainBtn">↻ Перевернуть звезду</button>
+        <button type="button" class="btn btn-sm" id="closeStageBtn">На небо</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка QR / Ссылка -->
+<div class="modal-bg" id="shareModal">
+  <div class="glass-panel modal-card" style="text-align:center">
+    <h3>Доступ в небосвод класса</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Доступ закрыт: войти можно только по этой ссылке или QR-коду.</p>
+    <div class="qr-box" id="qrContainer"></div>
+    <input class="input" id="shareUrlInput" readonly style="text-align:center;font-size:13px">
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+      <button type="button" class="btn btn-primary btn-sm" id="copyShareBtn">Копировать ссылку</button>
+      <button type="button" class="btn btn-sm" id="closeShareBtn">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка «Звезда недели» -->
+<div class="modal-bg" id="weekModal">
+  <div class="glass-panel modal-card">
+    <h3>★ Звезда недели</h3>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Учитель загадал интересный факт из карточки одного из ребят. Угадайте, чья это звезда!</p>
+    <div class="qa-item" style="border-color:rgba(252,211,77,0.35)">
+      <div class="qa-q" style="color:var(--gold)" id="weekModalQuestion"></div>
+      <div class="qa-a" id="weekModalFact"></div>
+    </div>
+    <div id="weekGuessStatus" style="margin-top:10px;font-size:14px"></div>
+    <div class="guess-grid" id="weekGuessGrid"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:16px">
+      <button type="button" class="btn btn-sm" id="closeWeekBtn">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка оригинала фото -->
+<div class="modal-bg" id="origModal">
+  <div class="glass-panel modal-card" style="max-width:620px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">Оригинальные фотографии звезды</h3>
+      <button type="button" class="btn btn-sm" id="closeOrigBtn">Закрыть</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:10px">
+      <div>
+        <div style="font-size:12px;color:var(--muted)">Лицевая сторона</div>
+        <img id="origFrontImg" class="orig-img" alt="Оригинал лица">
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted)">Обратная сторона</div>
+        <img id="origBackImg" class="orig-img" alt="Оригинал оборота">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/vendor/three.min.js"></script>
+<script src="/vendor/OrbitControls.js"></script>
+<script src="/vendor/qr.js"></script>
+<script src="/assets/interests.js"></script>
+<script src="/assets/cosmos.js"></script>
+<script>
+(function () {
+  var m = /^\/s\/([abcdefghjkmnpqrstuvwxyz23456789]{10})/.exec(location.pathname);
+  if (!m) { location.href = '/'; return; }
+  var SKY_ID = m[1];
+
+  var QUESTIONS = [
+    { key: 'game', label: '1. Любимая игра' },
+    { key: 'movie', label: '2. Любимый фильм или мультфильм' },
+    { key: 'music', label: '3. Любимая музыка' },
+    { key: 'hobby', label: '4. Занятие в свободное время' },
+    { key: 'dream', label: '5. Мечта о путешествии' },
+    { key: 'talent', label: '6. Что получается особенно хорошо' }
+  ];
+
+  var TEMPLATE_NAMES = {
+    classic5: 'Классическая звезда',
+    chubby: 'Уютная звезда',
+    polar: 'Полярная звезда',
+    crystal6: 'Звезда-кристалл',
+    comet: 'Звезда-комета'
+  };
+
+  var TRAIL_TYPES = {
+    hobby: 'Новое увлечение',
+    achievement: 'Достижение',
+    event: 'Событие',
+    skill: 'Новый навык'
+  };
+
+  document.getElementById('addStarLink').href = '/s/' + SKY_ID + '/capture';
+  document.getElementById('emptyAddBtn').href = '/s/' + SKY_ID + '/capture';
+  document.getElementById('adminLink').href = '/s/' + SKY_ID + '/admin';
+
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2600);
+  }
+
+  var skyMeta = null;
+  var stars = [];
+  var activeStarIndex = -1;
+  var activeClusterId = null;
+
+  var cosmos = NebosvodCosmos.create(document.getElementById('cosmos'), {
+    onSelectStar: function (starId) {
+      openStarById(starId);
+    }
+  });
+
+  function saveToLocalHistory(meta) {
+    try {
+      var list = JSON.parse(localStorage.getItem('nebosvod_skies') || '[]').filter(function (x) { return x.id !== meta.id; });
+      list.unshift({ id: meta.id, name: meta.name });
+      localStorage.setItem('nebosvod_skies', JSON.stringify(list.slice(0, 30)));
+    } catch {}
+  }
+
+  async function loadSky(yearFilter) {
+    var mr = await fetch('/api/s/' + SKY_ID + '/meta');
+    if (!mr.ok) { location.href = '/'; return; }
+    skyMeta = await mr.json();
+    saveToLocalHistory(skyMeta);
+
+    document.title = 'НЕБОСВОД — ' + skyMeta.name;
+    document.getElementById('classNameBadge').textContent = skyMeta.name + ' • ' + skyMeta.schoolYear;
+
+    // Переключатель архивных лет, если есть архив
+    var yearSel = document.getElementById('yearSelect');
+    if (skyMeta.archivedYears && skyMeta.archivedYears.length) {
+      yearSel.style.display = '';
+      var prev = yearFilter || 'active';
+      yearSel.innerHTML = '<option value="active">Текущий (' + skyMeta.schoolYear + ')</option>';
+      skyMeta.archivedYears.forEach(function (y) {
+        var opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = 'Архив ' + y;
+        yearSel.appendChild(opt);
+      });
+      var optAll = document.createElement('option');
+      optAll.value = 'all';
+      optAll.textContent = 'Все годы';
+      yearSel.appendChild(optAll);
+      yearSel.value = prev;
+    }
+
+    var sr = await fetch('/api/s/' + SKY_ID + '/stars?year=' + encodeURIComponent(yearFilter || 'active'));
+    var sdata = await sr.json();
+    stars = sdata.stars || [];
+
+    document.getElementById('emptySky').classList.toggle('on', stars.length === 0);
+
+    var weekId = (skyMeta.starOfWeek && skyMeta.starOfWeek.revealed) ? skyMeta.starOfWeek.starId : null;
+    cosmos.setStars(stars, weekId);
+    renderClusters();
+    renderWeekBanner();
+  }
+
+  document.getElementById('yearSelect').addEventListener('change', function () {
+    loadSky(this.value);
+  });
+
+  // ── Поиск «Найди свою звезду» ──────────────────────────────────────────────
+  var searchInput = document.getElementById('searchInput');
+  var searchDrop = document.getElementById('searchDrop');
+
+  function updateSearchDrop() {
+    var q = searchInput.value.trim().toLowerCase();
+    searchDrop.innerHTML = '';
+    if (!q) { searchDrop.classList.remove('on'); return; }
+    var matches = stars.filter(function (s) {
+      return (s.name || '').toLowerCase().indexOf(q) !== -1;
+    });
+    if (!matches.length) {
+      searchDrop.innerHTML = '<div style="padding:8px 10px;font-size:13px;color:var(--muted)">Никого не найдено</div>';
+      searchDrop.classList.add('on');
+      return;
+    }
+    matches.slice(0, 10).forEach(function (s) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'search-item';
+      btn.innerHTML = '<span>' + escapeHtml(s.name) + '</span><small>' + (TEMPLATE_NAMES[s.template] || 'Звезда') + '</small>';
+      btn.onclick = function () {
+        searchDrop.classList.remove('on');
+        searchInput.value = s.name;
+        cosmos.flyToStar(s.id);
+        setTimeout(function () { openStarById(s.id); }, 450);
+      };
+      searchDrop.appendChild(btn);
+    });
+    searchDrop.classList.add('on');
+  }
+  searchInput.addEventListener('input', updateSearchDrop);
+  searchInput.addEventListener('focus', updateSearchDrop);
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.search-wrap')) searchDrop.classList.remove('on');
+  });
+
+  // ── «Созвездия совпадений» ────────────────────────────────────────────────
+  var drawer = document.getElementById('constellationsDrawer');
+  document.getElementById('constellationsBtn').onclick = function () {
+    drawer.classList.toggle('on');
+  };
+  document.getElementById('closeDrawerBtn').onclick = function () {
+    drawer.classList.remove('on');
+  };
+  document.getElementById('clearClusterBtn').onclick = function () {
+    activeClusterId = null;
+    cosmos.setHighlightedCluster(null);
+    renderClusters();
+  };
+
+  function renderClusters() {
+    var listEl = document.getElementById('clustersList');
+    var clearBtn = document.getElementById('clearClusterBtn');
+    clearBtn.style.display = activeClusterId ? '' : 'none';
+
+    var clusters = NebosvodInterests.findConstellations(stars);
+    listEl.innerHTML = '';
+    if (!clusters.length) {
+      listEl.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:10px 0">Пока недостаточно совпадений. Когда в классе появится больше звёзд с похожими играми, фильмами, музыкой или увлечениями — здесь появятся созвездия!</div>';
+      return;
+    }
+
+    clusters.forEach(function (c) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cluster-btn' + (activeClusterId === c.id ? ' active' : '');
+      btn.innerHTML =
+        '<div class="cluster-top"><span>✦ ' + escapeHtml(c.label) + '</span><span>' + c.starIds.length + ' зв.</span></div>' +
+        '<div class="cluster-cat">' + escapeHtml(c.categoryLabel) + '</div>' +
+        '<div class="cluster-names">' + escapeHtml(c.starNames.join(', ')) + '</div>';
+      btn.onclick = function () {
+        if (activeClusterId === c.id) {
+          activeClusterId = null;
+          cosmos.setHighlightedCluster(null);
+        } else {
+          activeClusterId = c.id;
+          cosmos.setHighlightedCluster(c.starIds);
+          showToast('Зажглось созвездие: ' + c.label);
+        }
+        renderClusters();
+      };
+      listEl.appendChild(btn);
+    });
+  }
+
+  // ── «Звезда недели» ───────────────────────────────────────────────────────
+  function renderWeekBanner() {
+    var banner = document.getElementById('weekBanner');
+    var sow = skyMeta && skyMeta.starOfWeek;
+    if (!sow) { banner.classList.remove('on'); return; }
+    banner.classList.add('on');
+    document.getElementById('weekFactText').textContent = sow.revealed
+      ? ('Отгадано: это ' + sow.starName + '! («' + sow.factText + '»)')
+      : ('Факт-загадка: «' + sow.factText + '»');
+    document.getElementById('weekActionBtn').textContent = sow.revealed ? 'Открыть звезду' : 'Угадать';
+  }
+
+  var weekModal = document.getElementById('weekModal');
+  document.getElementById('weekActionBtn').onclick = function () {
+    var sow = skyMeta && skyMeta.starOfWeek;
+    if (!sow) return;
+    if (sow.revealed) {
+      cosmos.flyToStar(sow.starId);
+      setTimeout(function () { openStarById(sow.starId); }, 420);
+      return;
+    }
+    var qObj = QUESTIONS.find(function (q) { return q.key === sow.questionKey; });
+    document.getElementById('weekModalQuestion').textContent = qObj ? qObj.label : 'Факт из карточки';
+    document.getElementById('weekModalFact').textContent = sow.factText;
+    document.getElementById('weekGuessStatus').textContent = '';
+
+    var grid = document.getElementById('weekGuessGrid');
+    grid.innerHTML = '';
+    stars.forEach(function (st) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn btn-sm';
+      b.textContent = st.name;
+      b.onclick = function () {
+        var status = document.getElementById('weekGuessStatus');
+        if (st.id === sow.starId) {
+          status.innerHTML = '<span style="color:var(--ok);font-weight:700">Верно! Это звезда ' + escapeHtml(st.name) + '! ★</span>';
+          setTimeout(function () {
+            weekModal.classList.remove('on');
+            cosmos.flyToStar(st.id);
+            setTimeout(function () { openStarById(st.id); }, 450);
+          }, 900);
+        } else {
+          status.innerHTML = '<span style="color:var(--gold)">Почти! У ' + escapeHtml(st.name) + ' другой факт — попробуйте ещё.</span>';
+          b.disabled = true;
+          b.style.opacity = '0.4';
+        }
+      };
+      grid.appendChild(b);
+    });
+    weekModal.classList.add('on');
+  };
+  document.getElementById('closeWeekBtn').onclick = function () { weekModal.classList.remove('on'); };
+
+  // ── 3D-переворот карточки звезды ─────────────────────────────────────────
+  var stageOverlay = document.getElementById('stageOverlay');
+  var flipper = document.getElementById('cardFlipper');
+
+  function openStarById(id) {
+    var idx = stars.findIndex(function (s) { return s.id === id; });
+    if (idx === -1) return;
+    openStarAt(idx);
+  }
+
+  function openStarAt(idx) {
+    activeStarIndex = (idx + stars.length) % stars.length;
+    var star = stars[activeStarIndex];
+    flipper.classList.remove('flipped');
+
+    document.getElementById('frontTemplateLabel').textContent = TEMPLATE_NAMES[star.template] || 'Звезда класса';
+    document.getElementById('frontStarImg').src = star.frontCutoutUrl || star.frontOriginalUrl || '';
+    document.getElementById('frontName').textContent = star.name;
+
+    document.getElementById('backName').textContent = star.name;
+    document.getElementById('backYear').textContent = 'Учебный год ' + (star.schoolYear || skyMeta.schoolYear);
+
+    var scroll = document.getElementById('backScroll');
+    scroll.innerHTML = '';
+    QUESTIONS.forEach(function (q) {
+      var val = (star.answers && star.answers[q.key]) ? star.answers[q.key].trim() : '';
+      var item = document.createElement('div');
+      item.className = 'qa-item';
+      item.innerHTML =
+        '<div class="qa-q">' + escapeHtml(q.label) + '</div>' +
+        '<div class="qa-a' + (val ? '' : ' qa-empty') + '">' + (val ? escapeHtml(val) : 'Пока не заполнено') + '</div>';
+      scroll.appendChild(item);
+    });
+
+    if (star.trail && star.trail.length) {
+      var tb = document.createElement('div');
+      tb.className = 'trail-box';
+      tb.innerHTML = '<div class="trail-title">✦ Звёздный след</div>';
+      star.trail.forEach(function (tr) {
+        var ti = document.createElement('div');
+        ti.className = 'trail-item';
+        ti.innerHTML = '<small>' + escapeHtml(TRAIL_TYPES[tr.type] || 'Событие') + ' • ' + escapeHtml(tr.date || '') + '</small>' + escapeHtml(tr.text);
+        tb.appendChild(ti);
+      });
+      scroll.appendChild(tb);
+    }
+
+    document.getElementById('origFrontImg').src = star.frontOriginalUrl || '';
+    document.getElementById('origBackImg').src = star.backOriginalUrl || '';
+
+    stageOverlay.classList.add('on');
+  }
+
+  function toggleFlip() {
+    flipper.classList.toggle('flipped');
+  }
+  document.getElementById('cardFront').addEventListener('click', function (e) {
+    if (e.target.id === 'frontOrigBtn') return;
+    toggleFlip();
+  });
+  document.getElementById('flipMainBtn').onclick = toggleFlip;
+  document.getElementById('flipBackBtn').onclick = toggleFlip;
+  document.getElementById('closeStageBtn').onclick = function () {
+    flipper.classList.remove('flipped');
+    setTimeout(function () { stageOverlay.classList.remove('on'); }, 180);
+  };
+  document.getElementById('prevStarBtn').onclick = function () {
+    if (stars.length) openStarAt(activeStarIndex - 1);
+  };
+  document.getElementById('nextStarBtn').onclick = function () {
+    if (stars.length) openStarAt(activeStarIndex + 1);
+  };
+  stageOverlay.addEventListener('click', function (e) {
+    if (e.target === stageOverlay) document.getElementById('closeStageBtn').click();
+  });
+
+  // Оригинальные фото
+  var origModal = document.getElementById('origModal');
+  document.getElementById('frontOrigBtn').onclick = function (e) {
+    e.stopPropagation();
+    origModal.classList.add('on');
+  };
+  document.getElementById('closeOrigBtn').onclick = function () { origModal.classList.remove('on'); };
+
+  // QR / Ссылка
+  var shareModal = document.getElementById('shareModal');
+  document.getElementById('shareBtn').onclick = function () {
+    var url = location.origin + '/s/' + SKY_ID;
+    document.getElementById('shareUrlInput').value = url;
+    var qrBox = document.getElementById('qrContainer');
+    qrBox.innerHTML = '';
+    if (window.QRCode) {
+      new QRCode(qrBox, { text: url, width: 180, height: 180, colorDark: '#030714', colorLight: '#ffffff' });
+    }
+    shareModal.classList.add('on');
+  };
+  document.getElementById('closeShareBtn').onclick = function () { shareModal.classList.remove('on'); };
+  document.getElementById('copyShareBtn').onclick = function () {
+    var val = document.getElementById('shareUrlInput').value;
+    navigator.clipboard && navigator.clipboard.writeText(val);
+    showToast('Ссылка скопирована');
+  };
+
+  document.getElementById('resetCamBtn').onclick = function () {
+    cosmos.resetCamera();
+  };
+
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  loadSky('active');
+})();
+</script>
+</body>
+</html>

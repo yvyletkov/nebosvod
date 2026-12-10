@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm">
+  <rect width="210" height="297" fill="#ffffff"/>
+  <rect x="10" y="10" width="16" height="16" fill="#000"/>
+  <rect x="18.000" y="15.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="20.667" y="15.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="15.333" y="18.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="12.667" y="20.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="15.333" y="20.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="184" y="10" width="16" height="16" fill="#000"/>
+  <rect x="192.000" y="15.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="194.667" y="15.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="189.333" y="18.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="192.000" y="18.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="194.667" y="18.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="189.333" y="20.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="192.000" y="20.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="194.667" y="20.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="10" y="271" width="16" height="16" fill="#000"/>
+  <rect x="18.000" y="276.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="20.667" y="276.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="12.667" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="15.333" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="20.667" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="20.667" y="281.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="184" y="271" width="16" height="16" fill="#000"/>
+  <rect x="192.000" y="276.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="194.667" y="276.333" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="186.667" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="189.333" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="192.000" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="194.667" y="279.000" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="186.667" y="281.667" width="2.667" height="2.667" fill="#fff"/>
+  <rect x="192.000" y="281.667" width="2.667" height="2.667" fill="#fff"/>
+  <text x="105" y="21" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.2" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД</text>
+  <text x="105" y="27.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.4" fill="#64748b">Уютная звезда • Лицевая сторона</text>
+  <path d="M118.11,86.67 L122.4,93.54 L126.48,99.04 L131.05,104.09 L135.75,108.3 L141.35,112.37 L146.81,115.53 L153.02,118.32 L159.51,120.51 L167.37,122.46 L172.93,124.59 L177.12,127.23 L179.62,130.18 L180.84,133.95 L180.56,137.81 L178.72,142.41 L175.47,147.4 L170.26,153.6 L166.3,159.18 L162.91,165.09 L160.35,170.85 L158.21,177.44 L156.89,183.61 L156.16,190.38 L156.09,197.23 L156.65,205.3 L156.35,211.25 L155.14,216.05 L153.1,219.34 L149.89,221.67 L146.13,222.59 L141.19,222.26 L135.44,220.71 L127.94,217.68 L121.4,215.63 L114.74,214.23 L108.46,213.59 L101.54,213.59 L95.26,214.23 L88.6,215.63 L82.06,217.68 L74.56,220.71 L68.81,222.26 L63.87,222.59 L60.11,221.67 L56.9,219.34 L54.86,216.05 L53.65,211.25 L53.35,205.3 L53.91,197.23 L53.84,190.38 L53.11,183.61 L51.79,177.44 L49.65,170.85 L47.09,165.09 L43.7,159.18 L39.74,153.6 L34.53,147.4 L31.28,142.41 L29.44,137.81 L29.16,133.95 L30.38,130.18 L32.88,127.23 L37.07,124.59 L42.63,122.46 L50.49,120.51 L56.98,118.32 L63.19,115.53 L68.65,112.37 L74.25,108.3 L78.95,104.09 L83.52,99.04 L87.6,93.54 L91.89,86.67 L95.63,82.04 L99.44,78.87 L103.02,77.41 L106.98,77.41 L110.56,78.87 L114.37,82.04 Z" fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-linejoin="round"/>
+  <text x="105" y="272" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" fill="#64748b">Раскрась звезду, нарисуй узоры и напиши своё имя внутри звезды</text>
+  <text x="105" y="278" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="2.9" fill="#94a3b8">При съёмке все 4 чёрных квадрата должны быть целиком в кадре</text>
+</svg>

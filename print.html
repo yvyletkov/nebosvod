@@ -3,70 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-t="print.title">Раскраски — печать шаблонов</title>
+<meta name="robots" content="noindex,nofollow">
+<title>НЕБОСВОД — Печать шаблонов звёзд</title>
 <style>
-  body { margin: 0; background: #223; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; }
+  :root {
+    --bg: #070d1f;
+    --card: rgba(15, 25, 52, 0.86);
+    --ink: #eef4ff;
+    --muted: #93a8cf;
+    --line: rgba(148, 184, 255, 0.18);
+    --accent: #7dd3fc;
+    --gold: #fcd34d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(900px 600px at 15% 0%, #172554 0%, transparent 60%),
+      radial-gradient(800px 600px at 85% 15%, #1e1b4b 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
   .top {
-    position: sticky; top: 0; z-index: 2;
-    display: flex; align-items: center; gap: 16px;
-    padding: 12px 20px; background: #112; color: #eaf6ff;
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 14px 22px;
+    background: rgba(7, 13, 31, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
   }
-  .top h1 { font-size: 16px; margin: 0; flex: 1; }
-  .top a { color: #58d6ff; text-decoration: none; font-size: 13px; }
-  .top a.pdf {
-    border: 1px solid #58d6ff; border-radius: 8px; padding: 6px 13px;
+  .top h1 { font-size: 17px; margin: 0; flex: 1 1 240px; letter-spacing: .02em; }
+  .top a, .top button {
+    font: inherit; font-size: 13px; font-weight: 600;
+    border-radius: 10px; padding: 8px 14px; text-decoration: none; cursor: pointer;
   }
-  button {
-    cursor: pointer; font: inherit; font-size: 13px;
-    background: #58d6ff; border: 0; border-radius: 8px; padding: 7px 14px;
+  .btn-ghost {
+    color: var(--muted); border: 1px solid var(--line); background: transparent;
   }
-  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; }
-  .card { margin-bottom: 28px; }
+  .btn-ghost:hover { color: var(--ink); border-color: rgba(148,184,255,.4); }
+  .btn-pdf {
+    color: var(--gold); border: 1px solid rgba(252,211,77,.45); background: rgba(252,211,77,.08);
+  }
+  .btn-primary {
+    color: #061124; border: 0; background: linear-gradient(135deg, #7dd3fc, #c4b5fd);
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 18px 60px; }
+  .note {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 18px; margin: 0 0 24px; color: var(--muted); font-size: 14px;
+  }
+  .note strong { color: var(--ink); }
+  .card {
+    margin-bottom: 32px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 16px; padding: 16px;
+  }
   .bar {
-    display: flex; align-items: center; justify-content: space-between;
-    color: #eaf6ff; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 12px; flex-wrap: wrap;
   }
+  .bar h2 { margin: 0; font-size: 16px; }
+  .bar p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .bar .badge {
+    display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    margin-left: 8px; vertical-align: middle;
+    background: rgba(125,211,252,.14); color: var(--accent);
+  }
+  .bar .badge.back { background: rgba(252,211,77,.16); color: var(--gold); }
   .sheet {
-    display: block; width: 100%; background: #fff;
-    box-shadow: 0 12px 40px rgba(0,0,0,.5); border-radius: 4px;
+    display: block; width: 100%; background: #fff; border-radius: 8px;
+    box-shadow: 0 12px 36px rgba(0,0,0,.45);
   }
-  .note { color: #8aa; font-size: 13px; margin: 0 0 20px; }
 
-  /* Внутри меню аквариума страница живёт как врезка: подложка и ссылка
-     «мои аквариумы» там лишние, а кнопка печати нужна. */
   body.embed { background: none; }
-  body.embed .top { position: static; background: none; padding: 4px 2px 0; }
-  body.embed .top h1 { font-size: 15px; }
-  body.embed .top a.home { display: none; }
-  body.embed .wrap { padding: 14px 2px 6px; }
-  body.embed .sheet { box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  body.embed .top { position: static; background: none; border: 0; padding: 4px 0 10px; }
+  body.embed .btn-home { display: none; }
+  body.embed .wrap { padding: 8px 0 16px; }
 
   @media print {
-    @page { size: A4 landscape; margin: 0; }
-
-    /* Ноль отступов у всего, что оборачивает лист. Отступы врезки
-       (body.embed) специфичнее обычных правил и в печать пролезали:
-       лишние 14 px не влезали на страницу, лист сползал на следующую,
-       и в стопке появлялись пустые. */
+    @page { size: A4 portrait; margin: 0; }
     html, body, body.embed { margin: 0; padding: 0; background: #fff; }
     .top, .bar, .note { display: none; }
     .wrap, body.embed .wrap { max-width: none; margin: 0; padding: 0; }
-
-    /* Разрыв ставим ПЕРЕД каждым листом, кроме первого. Разрыв «после»
-       срабатывал и на последнем — отсюда пустая страница в конце. */
-    .card { margin: 0; break-inside: avoid; page-break-inside: avoid; }
+    .card {
+      margin: 0; padding: 0; border: 0; background: none; border-radius: 0;
+      break-inside: avoid; page-break-inside: avoid;
+    }
     .card + .card { break-before: page; page-break-before: always; }
-
-    /* Размер — от самой страницы, а не в миллиметрах: при полях 0 браузер
-       округляет мм по-своему, лист получался на волос выше страницы и
-       выталкивал за собой пустую. */
     .sheet {
       width: 100vw; height: 100vh; object-fit: contain;
-      box-shadow: none; border-radius: 0; background: #fff;
+      box-shadow: none; border-radius: 0;
     }
-
-    /* Печать одного листа: остальные не просто скрыты — с них снят и разрыв,
-       иначе перед единственным листом оставалась пустая страница. */
     body.one .card { display: none; break-before: auto; page-break-before: auto; }
     body.one .card.target { display: block; }
   }
@@ -74,121 +101,75 @@
 </head>
 <body>
 <div class="top">
-  <h1 data-t="print.title"></h1>
-  <a href="/" class="home" data-t="print.home"></a>
-  <a class="pdf" id="pdfLink" download data-t="print.pdf"></a>
-  <button onclick="document.body.classList.remove('one'); print()" data-t="print.all"></button>
+  <h1>Шаблоны звёзд «НЕБОСВОД» (A4)</h1>
+  <a href="/" class="btn-ghost btn-home">На главную</a>
+  <a href="/zvezdy.pdf" download="nebosvod-zvezdy.pdf" class="btn-pdf">Скачать всё одним PDF</a>
+  <button type="button" class="btn-primary" onclick="printAll()">Распечатать все листы</button>
 </div>
 <div class="wrap">
-  <p class="note" data-t="print.note"></p>
-  <p class="note" data-t="print.note2"></p>
-
+  <div class="note">
+    <strong>Как печатать:</strong> выберите <strong>одну из 5 лицевых форм звезды</strong> и распечатайте её для ребёнка, а на обратной стороне (или на втором листе) распечатайте лист <strong>«Обратная сторона — анкета»</strong>. Масштаб печати — <strong>100% (без обрезки полей)</strong>, чтобы все 4 чёрные угловые метки были видны при съёмке.
+  </div>
   <div id="list"></div>
 </div>
-<script src="/assets/i18n.js"></script>
 <script>
 var Q = new URLSearchParams(location.search);
+if (Q.has('embed')) document.body.classList.add('embed');
 
-// Врезка в меню аквариума: своя подложка не нужна, а высоту надо сообщать
-// наружу — карточка меню сама её не угадает.
-var EMBED = Q.has('embed');
-if (EMBED) document.body.classList.add('embed');
-
-// ?lang= — для ссылок на конкретный язык и для генератора PDF: у headless
-// Chrome нет ни localStorage с выбором, ни нужного navigator.language.
-if (Q.get('lang')) I18N.set(Q.get('lang'));
-
-// Генератор печатает страницу целиком, не прокручивая, — ленивые картинки
-// ниже экрана так и не загрузятся, и в PDF уедут пустые листы.
-var PDF = Q.has('pdf');
-
-// Готовый PDF собран генератором точно под A4 — в нём метки заведомо
-// правильного размера, в отличие от «Сохранить как PDF» с чужими полями.
-var pdfLink = document.getElementById('pdfLink');
-function repdf() {
-  pdfLink.href = '/assets/coloring/raskraski.' + I18N.lang + '.pdf';
-  pdfLink.setAttribute('download', I18N.t('print.pdf.file'));
-}
-repdf();
-addEventListener('aqua:lang', repdf);
-
-// Открытое окно подтверждения бывает выше содержимого страницы — тогда
-// врезке нужна его высота, иначе окно срежется по краям.
-function frameHeight() {
-  return Math.max(document.body.scrollHeight,
-    (window.Modal && Modal.height && Modal.height()) || 0);
+function printAll() {
+  document.body.classList.remove('one');
+  window.print();
 }
 
-if (EMBED && window.parent !== window) {
-  var tellHeight = function () {
-    try {
-      window.parent.postMessage({ aqua: 'height', height: frameHeight() }, location.origin);
-    } catch (e) { /* не критично */ }
-  };
-  if (window.ResizeObserver) new ResizeObserver(tellHeight).observe(document.body);
-  addEventListener('load', tellHeight);
-  tellHeight();
-}
-
-// Список листов строим из манифеста: он и так единственный источник правды о
-// том, какие виды в игре — дублировать его разметкой значит однажды напечатать
-// лист, который капчур уже не узнаёт.
-function printOne(name) {
+function printOne(card) {
+  document.querySelectorAll('.card.target').forEach(function (el) { el.classList.remove('target'); });
+  card.classList.add('target');
   document.body.classList.add('one');
-  document.querySelectorAll('.card').forEach(function (c) {
-    c.classList.toggle('target', c.dataset.fish === name);
-  });
-  print();
+  window.print();
 }
 
-// Лист у каждого вида свой на каждый язык — подпись под рыбой печатается
-// на том же языке, что и страница. Метки в углах во всех версиях одни и те
-// же, так что распознаётся любой распечатанный лист.
-function sheetOf(f) {
-  return '/' + ((f.sheets && f.sheets[I18N.lang]) || f.svg).replace(/^\//, '');
-}
-
-function titleOf(f) {
-  return (f.titles && (f.titles[I18N.lang] || f.titles.ru)) || f.title;
-}
-
-fetch('/assets/coloring/manifest.json')
+fetch('/assets/templates/manifest.json')
   .then(function (r) { return r.json(); })
-  .then(function (m) {
+  .then(function (manifest) {
     var list = document.getElementById('list');
-    m.fish.forEach(function (f) {
+    manifest.templates.forEach(function (tpl) {
       var card = document.createElement('div');
       card.className = 'card';
-      card.dataset.fish = f.name;
 
       var bar = document.createElement('div');
       bar.className = 'bar';
-      var b = document.createElement('b');
+
+      var info = document.createElement('div');
+      var h2 = document.createElement('h2');
+      h2.textContent = tpl.title;
+      var badge = document.createElement('span');
+      badge.className = 'badge' + (tpl.side === 'back' ? ' back' : '');
+      badge.textContent = tpl.side === 'back' ? 'Оборот (6 вопросов)' : 'Лицо';
+      h2.appendChild(badge);
+      var sub = document.createElement('p');
+      sub.textContent = tpl.subtitle;
+      info.appendChild(h2);
+      info.appendChild(sub);
+
       var btn = document.createElement('button');
-      btn.setAttribute('data-t', 'print.one');
-      btn.textContent = I18N.t('print.one');
-      btn.onclick = function () { printOne(f.name); };
-      bar.appendChild(b);
+      btn.type = 'button';
+      btn.className = 'btn-ghost';
+      btn.textContent = 'Печатать этот лист';
+      btn.onclick = function () { printOne(card); };
+
+      bar.appendChild(info);
       bar.appendChild(btn);
 
       var img = document.createElement('img');
       img.className = 'sheet';
-      img.loading = PDF ? 'eager' : 'lazy';
-
-      var retitle = function () {
-        b.textContent = img.alt = titleOf(f);
-        img.src = sheetOf(f);
-      };
-      retitle();
-      addEventListener('aqua:lang', retitle);
+      img.src = tpl.svgUrl;
+      img.alt = tpl.title;
 
       card.appendChild(bar);
       card.appendChild(img);
       list.appendChild(card);
     });
-  })
-  .catch(function () {
-    document.getElementById('list').textContent = I18N.t('print.nomanifest');
+    if (Q.has('pdf')) document.body.classList.add('pdf');
   });
 </script>
 </body>

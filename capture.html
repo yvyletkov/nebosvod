@@ -2,493 +2,920 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<meta name="theme-color" content="#04101c">
-<title data-t="cap.title">Оживи свою рыбку!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>НЕБОСВОД — Добавить свою звезду</title>
+<link rel="stylesheet" href="/assets/ui.css">
 <style>
-  :root {
-    --ink: #eaf6ff;
-    --muted: #8aa6bd;
-    --accent: #58d6ff;
-    --ok: #4ade80;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; min-height: 100%; }
   body {
-    background: linear-gradient(180deg, #06263f 0%, #04101c 100%);
-    color: var(--ink);
-    font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
-    display: flex; flex-direction: column; align-items: center;
-    padding: 24px 18px 40px;
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 600px at 15% 0%, rgba(56, 189, 248, 0.16), transparent 60%),
+      radial-gradient(800px 600px at 90% 10%, rgba(167, 139, 250, 0.15), transparent 55%),
+      linear-gradient(180deg, #071026 0%, #030714 100%);
+  }
+  .wrap {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 20px 16px 70px;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .topbar h1 { margin: 0; font-size: 20px; letter-spacing: .04em; }
+
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .step-pill {
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(9, 17, 42, 0.65);
+    font-size: 12px;
+    color: var(--muted);
     text-align: center;
+    transition: all .2s;
   }
-  h1 { font-size: 26px; margin: 8px 0 4px; }
-  .sub { color: var(--muted); font-size: 14px; margin: 0 0 26px; }
-
-  /* Внутри меню аквариума страница живёт как врезка: своя подложка и своя
-     ссылка «назад» там лишние — их даёт карточка меню. */
-  body.embed { background: none; padding: 4px 14px 20px; }
-  body.embed h1 { font-size: 20px; }
-  body.embed .back { display: none; }
-
-  /* Съёмка — тупиковый экран: без этой ссылки вернуться к аквариуму
-     можно только кнопкой «назад» в браузере. */
-  .back {
-    position: fixed; top: 12px; left: 12px; z-index: 5;
-    color: var(--muted); text-decoration: none; font-size: 13px;
-    background: rgba(4, 16, 28, 0.72); border: 1px solid rgba(140, 200, 255, 0.18);
-    border-radius: 999px; padding: 8px 14px;
+  .step-pill.active {
+    border-color: var(--cyan);
+    color: var(--ink);
+    background: rgba(125, 211, 252, 0.14);
+    font-weight: 600;
   }
-  .back:active { color: var(--ink); }
+  .step-pill.done {
+    border-color: rgba(74, 222, 128, 0.45);
+    color: var(--ok);
+  }
 
-  .screen { display: none; width: 100%; max-width: 440px; }
+  .panel { padding: 22px; }
+  .panel h2 { margin: 0 0 6px; font-size: 21px; }
+  .lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+
+  .screen { display: none; }
   .screen.on { display: block; }
 
-  .big {
-    display: block; width: 100%;
-    font: inherit; font-size: 19px; font-weight: 600;
-    color: #04101c; background: var(--accent);
-    border: 0; border-radius: 18px;
-    padding: 18px 20px; margin: 14px 0 0;
-    cursor: pointer;
+  .upload-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
   }
-  .big:active { transform: translateY(1px); filter: brightness(1.1); }
-  .big.green { background: var(--ok); }
-  .big.ghost {
-    background: transparent; color: var(--muted);
-    border: 1.5px solid rgba(140, 200, 255, 0.3);
-    font-weight: 500;
+  .big-btn {
+    padding: 15px 16px;
+    font-size: 15px;
+    border-radius: 14px;
   }
   input[type=file] { display: none; }
 
-  .bubble { font-size: 64px; margin: 10px 0; }
-  .fishname { font-size: 20px; font-weight: 600; margin: 14px 0 2px; }
+  .draft-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border-color: rgba(252, 211, 77, 0.45);
+    background: rgba(34, 26, 8, 0.72);
+    flex-wrap: wrap;
+  }
+  .draft-bar.on { display: flex; }
 
-  .preview {
-    width: 100%; border-radius: 16px; margin-top: 10px;
-    border: 1px solid rgba(140, 200, 255, 0.25);
-    background: #0a2233;
+  .preview-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.14), rgba(4, 8, 22, 0.9) 70%);
+    margin-bottom: 16px;
   }
-  .stage3d {
-    width: 100%; aspect-ratio: 4 / 3; margin-top: 10px;
-    border-radius: 16px; overflow: hidden; position: relative;
-    border: 1px solid rgba(140, 200, 255, 0.25);
-    background:
-      radial-gradient(120% 90% at 50% -10%, rgba(88, 214, 255, 0.25) 0%, transparent 55%),
-      linear-gradient(180deg, #0d4a6b 0%, #04101c 100%);
+  .preview-stage img {
+    max-width: 100%;
+    max-height: 360px;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 26px rgba(0,0,0,0.65));
   }
-  .stage3d canvas { display: block; width: 100%; height: 100%; }
-  .stage3d .spin3d {
-    position: absolute; inset: 0; display: grid; place-content: center;
-    color: var(--muted); font-size: 13px;
+  .status-tag {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(125, 211, 252, 0.12);
+    color: var(--cyan);
+  }
+  .status-tag.warn {
+    background: rgba(252, 211, 77, 0.14);
+    color: var(--gold);
   }
 
-  /* «Ярче цвета»: светлый карандаш подкручивается прямо на превью,
-     до выпуска. Ползунок — единственная ручка, детям хватает одной. */
-  .boostrow {
-    display: flex; align-items: center; gap: 12px;
-    margin: 14px 2px 0; text-align: left;
+  .crop-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(5, 10, 26, 0.6);
+    margin-bottom: 16px;
   }
-  .boostrow label { flex: none; color: var(--muted); font-size: 14px; }
-  .boostrow input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+  .slider-item label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .slider-item input[type=range] {
+    width: 100%;
+    accent-color: var(--cyan);
+  }
 
-  .spin {
-    width: 44px; height: 44px; margin: 30px auto 12px;
-    border: 4px solid rgba(140, 200, 255, 0.2);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.9s linear infinite;
+  /* Шаг 3: проверка текста рядом с оригиналом оборота */
+  .ocr-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 18px;
+    align-items: start;
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  .ocr-photo-box {
+    position: sticky;
+    top: 16px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(5, 10, 26, 0.7);
+  }
+  .ocr-photo-box img {
+    width: 100%;
+    border-radius: 10px;
+    cursor: zoom-in;
+  }
+  .ocr-photo-box.zoomed img {
+    transform: scale(1.65);
+    transform-origin: top center;
+    cursor: zoom-out;
+  }
+  .ocr-banner {
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(125, 211, 252, 0.1);
+    font-size: 13px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
 
-  .err {
-    background: rgba(255, 100, 100, 0.12);
-    border: 1px solid rgba(255, 120, 120, 0.4);
-    border-radius: 14px; padding: 14px 16px;
-    color: #ffc9c9; font-size: 14px; margin-top: 16px;
-    text-align: left;
+  /* Шаг 4: предпросмотр 3D-переворота */
+  .mini-scene {
+    width: 100%;
+    max-width: 440px;
+    height: 410px;
+    margin: 0 auto 16px;
+    perspective: 1400px;
   }
-  .hintline { color: var(--muted); font-size: 13px; margin-top: 22px; }
+  .mini-flipper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform .75s cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
+  }
+  .mini-flipper.flipped { transform: rotateY(180deg); }
+  .mini-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 20px;
+    border: 1px solid rgba(148, 184, 255, 0.28);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+  }
+  .mini-front {
+    background: radial-gradient(circle at 50% 45%, rgba(56,189,248,.18), rgba(10,18,44,.95) 70%);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .mini-front img {
+    max-width: 100%;
+    max-height: 270px;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 24px rgba(0,0,0,.6));
+  }
+  .mini-back {
+    transform: rotateY(180deg);
+    background: linear-gradient(165deg, #0b1432 0%, #050a1a 100%);
+    overflow-y: auto;
+  }
+  .mini-qa {
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(15, 25, 58, 0.55);
+    margin-bottom: 7px;
+    font-size: 13px;
+  }
+  .mini-qa b { display: block; font-size: 11px; color: var(--cyan); }
 
-  /* Мост на телефон для больших экранов: выбор файла на компьютере — тупик,
-     а камера всегда в кармане. Белая подложка обязательна: без неё сканер
-     не видит код на тёмном. */
-  .qrrow {
-    display: flex; align-items: center; gap: 14px; text-align: left;
-    margin: 26px auto 0; max-width: 400px;
-    border-top: 1px solid rgba(140, 200, 255, 0.18); padding-top: 20px;
+  .foot-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
   }
-  .qrrow .qrbox {
-    flex: none; line-height: 0;
-    background: #fff; border-radius: 10px; padding: 7px;
+  .err { color: var(--danger); font-size: 13px; margin-top: 8px; }
+
+  @media (max-width: 720px) {
+    .stepper { grid-template-columns: repeat(2, 1fr); }
+    .ocr-grid { grid-template-columns: 1fr; }
+    .ocr-photo-box { position: static; }
   }
-  .qrrow .qrbox svg { display: block; width: 96px; height: 96px; }
-  .qrrow .qrtext { color: var(--muted); font-size: 13px; }
 </style>
 </head>
 <body>
-
-<a class="back" id="back" data-t="cap.back"></a>
-
-<h1 data-t="cap.title"></h1>
-<p class="sub" data-t="cap.sub"></p>
-
-<!-- старт -->
-<div class="screen on" id="s-start">
-  <div class="bubble">📷</div>
-  <label class="big" for="file" data-t="cap.shoot"></label>
-  <input type="file" id="file" accept="image/*" capture="environment">
-  <p class="hintline" data-t="cap.hint"></p>
-  <div class="qrrow" id="qrrow" hidden>
-    <span class="qrbox" id="cap-qr"></span>
-    <span class="qrtext" data-t="cap.qr"></span>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>Добавление звезды</h1>
+      <div id="skyLabel" style="font-size:13px;color:var(--muted)"></div>
+    </div>
+    <a class="btn btn-sm" id="backSkyLink" href="/">← Вернуться на небосвод</a>
   </div>
-</div>
 
-<!-- обработка -->
-<div class="screen" id="s-busy">
-  <div class="spin"></div>
-  <p id="busy-text" data-t="cap.searching"></p>
-</div>
-
-<!-- превью -->
-<div class="screen" id="s-preview">
-  <p class="fishname" id="p-name"></p>
-  <div class="stage3d" id="stage3d"><div class="spin3d" id="spin3d" data-t="cap.reviving"></div></div>
-  <img class="preview" id="p-img" data-t-alt="cap.photo" hidden>
-  <div class="boostrow">
-    <label for="boost" data-t="cap.boost"></label>
-    <input type="range" id="boost" min="0" max="100" value="0">
+  <div class="glass-panel draft-bar" id="draftBar">
+    <div style="font-size:13px">✦ Найден несохранённый черновик вашей звезды</div>
+    <div style="display:flex;gap:8px">
+      <button type="button" class="btn btn-gold btn-sm" id="restoreDraftBtn">Восстановить</button>
+      <button type="button" class="btn btn-sm" id="discardDraftBtn">Начать заново</button>
+    </div>
   </div>
-  <button class="big green" id="b-release" data-t="cap.release"></button>
-  <label class="big ghost" for="file" data-t="cap.retake"></label>
+
+  <div class="stepper" id="stepper">
+    <div class="step-pill active" data-step="1">1. Лицо звезды</div>
+    <div class="step-pill" data-step="2">2. Оборот (анкета)</div>
+    <div class="step-pill" data-step="3">3. Проверка OCR</div>
+    <div class="step-pill" data-step="4">4. На небосвод</div>
+  </div>
+
+  <!-- ШАГ 1: ЛИЦЕВАЯ СТОРОНА -->
+  <section class="glass-panel panel screen on" id="step1">
+    <h2>Шаг 1. Лицевая сторона звезды</h2>
+    <p class="lead">Сфотографируйте или загрузите раскрашенную вручную звезду (JPG, PNG или HEIC). Оригинальные цвета и рисунок ребёнка сохранятся без изменений.</p>
+
+    <div class="upload-actions">
+      <button type="button" class="btn btn-primary big-btn" onclick="document.getElementById('frontCam').click()">📷 Сфотографировать</button>
+      <button type="button" class="btn big-btn" onclick="document.getElementById('frontGallery').click()">🖼 Выбрать из галереи / файла</button>
+    </div>
+    <input id="frontCam" type="file" accept="image/*,.heic,.heif" capture="environment">
+    <input id="frontGallery" type="file" accept="image/*,.heic,.heif">
+
+    <div id="frontPreviewWrap" style="display:none">
+      <div class="preview-stage">
+        <span class="status-tag" id="frontDetectTag"></span>
+        <img id="frontCutoutPreview" alt="Предпросмотр звезды">
+      </div>
+
+      <div class="crop-controls">
+        <div class="slider-item" style="grid-column: 1 / -1">
+          <label><span>Форма вырезки</span><span id="frontModeNote" style="color:var(--cyan)"></span></label>
+          <select class="select" id="templateSelect"></select>
+        </div>
+        <div class="slider-item">
+          <label><span>Сдвиг по горизонтали</span><span id="valDx">0</span></label>
+          <input type="range" id="adjDx" min="-0.35" max="0.35" step="0.01" value="0">
+        </div>
+        <div class="slider-item">
+          <label><span>Сдвиг по вертикали</span><span id="valDy">0</span></label>
+          <input type="range" id="adjDy" min="-0.35" max="0.35" step="0.01" value="0">
+        </div>
+        <div class="slider-item">
+          <label><span>Масштаб</span><span id="valScale">1.00</span></label>
+          <input type="range" id="adjScale" min="0.55" max="1.8" step="0.02" value="1">
+        </div>
+        <div class="slider-item">
+          <label><span>Поворот</span><span id="valRot">0°</span></label>
+          <input type="range" id="adjRot" min="-180" max="180" step="1" value="0">
+        </div>
+        <div class="slider-item">
+          <label><span>Светлее бумага</span><span id="valBoost">0%</span></label>
+          <input type="range" id="adjBoost" min="0" max="1" step="0.05" value="0">
+        </div>
+        <div class="slider-item" style="display:flex;align-items:flex-end">
+          <button type="button" class="btn btn-sm" id="resetCropBtn" style="width:100%">Сбросить правки</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="err" id="step1Err"></div>
+    <div class="foot-nav">
+      <a class="btn btn-sm" href="/print.html" target="_blank">Нет шаблона? Скачать PDF</a>
+      <button type="button" class="btn btn-primary" id="toStep2Btn" disabled>Далее: обратная сторона →</button>
+    </div>
+  </section>
+
+  <!-- ШАГ 2: ОБРАТНАЯ СТОРОНА -->
+  <section class="glass-panel panel screen" id="step2">
+    <h2>Шаг 2. Обратная сторона звезды</h2>
+    <p class="lead">Сфотографируйте обратную сторону с рукописными ответами на 6 вопросов. Для лучшего распознавания старайтесь держать лист ровно и при хорошем свете.</p>
+
+    <div class="upload-actions">
+      <button type="button" class="btn btn-primary big-btn" onclick="document.getElementById('backCam').click()">📷 Сфотографировать оборот</button>
+      <button type="button" class="btn big-btn" onclick="document.getElementById('backGallery').click()">🖼 Выбрать файл</button>
+    </div>
+    <input id="backCam" type="file" accept="image/*,.heic,.heif" capture="environment">
+    <input id="backGallery" type="file" accept="image/*,.heic,.heif">
+
+    <div id="backPreviewWrap" style="display:none">
+      <div class="preview-stage">
+        <span class="status-tag" id="backDetectTag"></span>
+        <img id="backPreviewImg" alt="Обратная сторона">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-sm" id="rotateBackBtn">↻ Повернуть на 90°</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="err" id="step2Err"></div>
+    <div class="foot-nav">
+      <button type="button" class="btn" id="backTo1Btn">← Назад</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" id="skipOcrBtn" style="display:none">Заполнить вручную без OCR</button>
+        <button type="button" class="btn btn-primary" id="runOcrBtn" disabled>Распознать текст →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ШАГ 3: РАСПОЗНАВАНИЕ И РЕДАКТИРОВАНИЕ -->
+  <section class="glass-panel panel screen" id="step3">
+    <h2>Шаг 3. Проверка распознанного текста</h2>
+    <p class="lead">Проверьте, что ответы ребёнка перенесены верно. Вы можете исправить любое слово, дописать недостающее или заполнить пустое поле вручную.</p>
+
+    <div class="ocr-banner">
+      <span id="ocrStatusText">Готово к проверке</span>
+      <button type="button" class="btn btn-sm" id="retryOcrBtn">↻ Распознать заново</button>
+    </div>
+
+    <div class="ocr-grid">
+      <div class="ocr-photo-box" id="ocrPhotoBox">
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Фото обратной стороны (нажмите, чтобы приблизить):</div>
+        <img id="ocrSideImg" alt="Оригинал обратной стороны">
+      </div>
+
+      <div>
+        <div class="field">
+          <label for="ansName">Имя (и фамилия) ребёнка *</label>
+          <input class="input" id="ansName" placeholder="Например: Аня Соколова" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="ansGame">1. Какая моя любимая игра?</label>
+          <textarea class="textarea" id="ansGame" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="ansMovie">2. Какой мой любимый фильм или мультфильм?</label>
+          <textarea class="textarea" id="ansMovie" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="ansMusic">3. Какую музыку я люблю слушать?</label>
+          <textarea class="textarea" id="ansMusic" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="ansHobby">4. Чем я люблю заниматься в свободное время?</label>
+          <textarea class="textarea" id="ansHobby" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="ansDream">5. Куда я мечтаю отправиться?</label>
+          <textarea class="textarea" id="ansDream" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="ansTalent">6. Что у меня получается особенно хорошо?</label>
+          <textarea class="textarea" id="ansTalent" rows="2"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="err" id="step3Err"></div>
+    <div class="foot-nav">
+      <button type="button" class="btn" id="backTo2Btn">← Назад</button>
+      <button type="button" class="btn btn-primary" id="confirmAnswersBtn">Подтвердить ответы →</button>
+    </div>
+  </section>
+
+  <!-- ШАГ 4: СОЗДАНИЕ ЦИФРОВОЙ ЗВЕЗДЫ -->
+  <section class="glass-panel panel screen" id="step4">
+    <h2>Шаг 4. Ваша двусторонняя звезда готова</h2>
+    <p class="lead">Нажмите на карточку, чтобы проверить 3D-поворот между рисунком и цифровой анкетой, а затем отправьте звезду на небосвод класса.</p>
+
+    <div class="mini-scene">
+      <div class="mini-flipper" id="miniFlipper">
+        <div class="mini-face mini-front">
+          <div style="font-size:12px;color:var(--muted)">Лицевая сторона • Нажмите для поворота ↻</div>
+          <img id="previewFinalStar" alt="Звезда">
+          <div style="font-size:22px;font-weight:700" id="previewFinalName"></div>
+        </div>
+        <div class="mini-face mini-back">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <strong style="font-size:18px" id="previewBackName"></strong>
+            <span style="font-size:12px;color:var(--cyan)">↺ Повернуть</span>
+          </div>
+          <div id="previewAnswersList"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="err" id="step4Err"></div>
+    <div class="foot-nav">
+      <button type="button" class="btn" id="backTo3Btn">← Вернуться к ответам</button>
+      <button type="button" class="btn btn-primary" id="publishBtn">✦ Отправить звезду на небосвод</button>
+    </div>
+  </section>
+
+  <!-- ГОТОВО -->
+  <section class="glass-panel panel screen" id="stepDone" style="text-align:center;padding:36px 22px">
+    <div style="font-size:52px;margin-bottom:8px">✦</div>
+    <h2>Звезда зажглась на небосводе!</h2>
+    <p class="lead" style="max-width:460px;margin:0 auto 22px">Оригинальные фотографии обеих сторон и подтверждённая цифровая карточка сохранены в закрытом классе.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <a class="btn btn-primary" id="goSkyBtn" href="/">Открыть небосвод класса</a>
+      <button type="button" class="btn" id="addAnotherBtn">+ Добавить ещё одну звезду</button>
+    </div>
+  </section>
 </div>
 
-<!-- готово -->
-<div class="screen" id="s-done">
-  <div class="bubble">🎉</div>
-  <p class="fishname" data-t="cap.done"></p>
-  <p class="sub" id="done-sub" data-t="cap.done.sub"></p>
-  <label class="big" for="file" data-t="cap.again"></label>
-</div>
-
-<!-- ошибка -->
-<div class="screen" id="s-error">
-  <div class="bubble">🙈</div>
-  <div class="err" id="err-text"></div>
-  <label class="big" for="file" data-t="cap.retry"></label>
-</div>
-
-<script src="/assets/i18n.js"></script>
-<script src="/vendor/qr.js"></script>
-<script src="/vendor/three.min.js"></script>
-<script src="/vendor/GLTFLoader.js"></script>
-<!-- до fish-glb.js: он спрашивает у FishFrame оси и голову, иначе половина
-     покупных рыб в превью развернётся хвостом вперёд -->
-<script src="/assets/fish-frame.js"></script>
-<script src="/assets/fish-glb.js"></script>
 <script src="/assets/capture.js"></script>
-<script src="/assets/tank.js"></script>
 <script>
 (function () {
-  'use strict';
-
-  // Снимать не в какой-то абстрактный аквариум, а в конкретный: адрес
-  // страницы /t/<id>/capture говорит, в чей именно уплывёт рыбка.
-  if (!Tank.id) { location.replace('/'); return; }
-
-  document.getElementById('back').href = Tank.url;
-
-  // Страница открыта внутри меню аквариума — убираем всё, что там повторяется.
-  var EMBED = new URLSearchParams(location.search).has('embed');
-  if (EMBED) document.body.classList.add('embed');
-
-  // На устройстве без тача «Сфотографировать лист» открывает выбор файла —
-  // тупик: камера у человека в кармане. Показываем мост: QR прямо на эту
-  // страницу, телефон наводится и снимает там.
-  if (!matchMedia('(pointer: coarse)').matches && window.qrcode) {
-    try {
-      var qr = qrcode(0, 'M');
-      qr.addData(location.origin + Tank.url + '/capture');
-      qr.make();
-      document.getElementById('cap-qr').innerHTML = qr.createSvgTag(4, 0);
-      document.getElementById('qrrow').hidden = false;
-    } catch (e) { /* без QR кнопка выбора файла всё равно работает */ }
-  }
-
-  var inFrame = EMBED && window.parent !== window;
-
-  function tell(msg) {
-    if (!inFrame) return;
-    try { window.parent.postMessage(msg, location.origin); } catch (e) { /* не критично */ }
-  }
-
-  // Аквариум за окном показывает рыбку сразу, не дожидаясь своего опроса.
-  function tellTank() { tell({ aqua: 'fish-added' }); }
-
-  // Экраны съёмки разной высоты — от кнопки до превью с 3D. Врезка не умеет
-  // подстраиваться сама, поэтому свою высоту она сообщает наружу.
-  // Открытое окно подтверждения бывает выше содержимого страницы — тогда
-  // врезке нужна его высота, иначе окно срежется по краям.
-  function frameHeight() {
-    return Math.max(document.body.scrollHeight,
-      (window.Modal && Modal.height && Modal.height()) || 0);
-  }
-
-  function tellHeight() { tell({ aqua: 'height', height: frameHeight() }); }
-
-  if (inFrame) {
-    if (window.ResizeObserver) new ResizeObserver(tellHeight).observe(document.body);
-    addEventListener('load', tellHeight);
-    tellHeight();
-
-    // Аквариум не «на большом экране», а прямо за этим окном.
-    var doneSub = document.getElementById('done-sub');
-    doneSub.setAttribute('data-t', 'cap.done.sub.embed');
-    doneSub.textContent = I18N.t('cap.done.sub.embed');
-
-    // Меню открывает съёмку заново — начинать надо с камеры, а не с того
-    // экрана, на котором ушли. Врезка живёт между открытиями, сама она
-    // об этом не узнает, поэтому её будят снаружи.
-    addEventListener('message', function (e) {
-      if (e.origin !== location.origin || !e.data) return;
-      if (e.data.aqua === 'reset') {
-        result = null;
-        show('s-start');
-        tellHeight();
-      }
-    });
-  }
+  var m = /^\/s\/([abcdefghjkmnpqrstuvwxyz23456789]{10})\/capture/.exec(location.pathname);
+  if (!m) { location.href = '/'; return; }
+  var SKY_ID = m[1];
+  document.getElementById('backSkyLink').href = '/s/' + SKY_ID;
+  document.getElementById('goSkyBtn').href = '/s/' + SKY_ID;
 
   var manifest = null;
-  var result = null;
+  var currentStep = 1;
 
-  // ── 3D-предпросмотр: рыбка с раскраской ребёнка виляет хвостом ───────────
-  var P3 = { ready: false, renderer: null, scene: null, camera: null, mesh: null, geos: {}, raf: 0 };
+  // Рабочее состояние мастера
+  var state = {
+    frontOriginal: '',
+    frontCutout: '',
+    frontDetected: false,
+    templateId: 'classic5',
+    adjust: { mode: 'manual', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0 },
+    backOriginal: '',
+    backForOcr: '',
+    backDetected: false,
+    backRotation: 0,
+    ocrMeta: { provider: 'manual', model: '' },
+    name: '',
+    answers: { game: '', movie: '', music: '', hobby: '', dream: '', talent: '' }
+  };
 
-  function init3D() {
-    if (P3.ready) return true;
-    if (!window.THREE || !window.FishGLB) return false;
+  var frontWorkCanvas = null; // выровненный лист или рабочее фото
+  var backBaseCanvas = null;  // выровненный лист или рабочее фото
+
+  // ── IndexedDB защита от случайной потери черновика (ТЗ 7.8) ────────────────
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open('nebosvod_drafts', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('drafts'); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  async function saveDraft() {
     try {
-      P3.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    } catch (e) { return false; }
-    P3.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    P3.renderer.outputEncoding = THREE.sRGBEncoding;
-    document.getElementById('stage3d').appendChild(P3.renderer.domElement);
-    P3.scene = new THREE.Scene();
-    P3.camera = new THREE.PerspectiveCamera(42, 4 / 3, 0.1, 50);
-    P3.camera.position.set(0, 0.4, 3.1);
-    P3.camera.lookAt(0, 0, 0);
-    P3.scene.add(new THREE.HemisphereLight(0xbfe4ff, 0x1a3550, 0.95));
-    var dir = new THREE.DirectionalLight(0xffffff, 1.1);
-    dir.position.set(2, 4, 3);
-    P3.scene.add(dir);
-    P3.ready = true;
-    return true;
+      syncAnswersFromInputs();
+      var db = await openDb();
+      var tx = db.transaction('drafts', 'readwrite');
+      tx.objectStore('drafts').put({
+        savedAt: Date.now(),
+        step: currentStep,
+        state: state
+      }, SKY_ID);
+    } catch {}
   }
-
-  // Геометрия вида с планарной UV бокового силуэта — та же рамка,
-  // по которой capture.js кадрирует текстуру. Кэш по виду.
-  function fishGeo(kind, cb) {
-    if (P3.geos[kind]) return cb(P3.geos[kind]);
-    var fish = null;
-    manifest.fish.forEach(function (f) { if (f.name === kind) fish = f; });
-    if (!fish) return cb(null);
-    var spec = { url: fish.model, length: 2.4 };
-    FishGLB.load([spec], function () {
-      if (!spec.gltf) return cb(null);
-      var geo = FishGLB.bake(spec);
-      geo.computeBoundingBox();
-      var bb = geo.boundingBox;
-      var sz = Math.max(bb.max.z - bb.min.z, 1e-6), sy = Math.max(bb.max.y - bb.min.y, 1e-6);
-      var p = geo.attributes.position;
-      var uv = new Float32Array(p.count * 2);
-      for (var i = 0; i < p.count; i++) {
-        uv[i * 2] = (p.getZ(i) - bb.min.z) / sz;
-        uv[i * 2 + 1] = (p.getY(i) - bb.min.y) / sy;
-      }
-      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      geo.userData.range = [bb.min.z, bb.max.z];
-      P3.geos[kind] = geo;
-      cb(geo);
-    });
-  }
-
-  function show3D(kind) {
-    var flat = document.getElementById('p-img');
-    var spin = document.getElementById('spin3d');
-    spin.style.display = '';
-    if (!init3D()) {
-      document.getElementById('stage3d').style.display = 'none';
-      flat.hidden = false;
-      flat.src = result.preview;
-      return;
-    }
-    fishGeo(kind, function (geo) {
-      if (!geo) {
-        document.getElementById('stage3d').style.display = 'none';
-        flat.hidden = false;
-        flat.src = result.preview;
-        return;
-      }
-      if (P3.mesh) {
-        P3.scene.remove(P3.mesh);
-        if (P3.mesh.material.map) P3.mesh.material.map.dispose();
-        P3.mesh.material.dispose();
-      }
-      // Текстура прямо из канваса, а не через dataURL: ползунок «Ярче цвета»
-      // перерисовывает канвас, и рыбке хватает needsUpdate — без PNG.
-      var tex = new THREE.CanvasTexture(result.boost.texCanvas);
-      tex.encoding = THREE.sRGBEncoding;
-      var mat = new THREE.MeshStandardMaterial({
-        map: tex, roughness: 0.5, metalness: 0.05, side: THREE.DoubleSide
+  async function loadDraft() {
+    try {
+      var db = await openDb();
+      return await new Promise(function (resolve) {
+        var req = db.transaction('drafts', 'readonly').objectStore('drafts').get(SKY_ID);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { resolve(null); };
       });
-      FishGLB.addBend(mat, {
-        bodyMask: new THREE.Vector3(0, 0, 1),
-        latMask: new THREE.Vector3(1, 0, 0),
-        range: geo.userData.range,
-        headAtMax: true
-      }, 0.4, Math.random() * 6.28);
-      P3.mesh = new THREE.Mesh(geo, mat);
-      P3.scene.add(P3.mesh);
-      spin.style.display = 'none';
-      startLoop();
-    });
+    } catch { return null; }
+  }
+  async function clearDraft() {
+    try {
+      var db = await openDb();
+      db.transaction('drafts', 'readwrite').objectStore('drafts').delete(SKY_ID);
+    } catch {}
   }
 
-  function startLoop() {
-    cancelAnimationFrame(P3.raf);
-    var t0 = performance.now();
-    function frame(now) {
-      P3.raf = requestAnimationFrame(frame);
-      var box = document.getElementById('stage3d');
-      if (!box.offsetParent) return;   // экран превью скрыт
-      var w = box.clientWidth, h = box.clientHeight;
-      var el = P3.renderer.domElement;
-      if (el.clientWidth !== w || el.clientHeight !== h) {
-        P3.renderer.setSize(w, h, false);
-        P3.camera.aspect = w / h;
-        P3.camera.updateProjectionMatrix();
-      }
-      var t = (now - t0) / 1000;
-      FishGLB.uTime.value = t;
-      if (P3.mesh) {
-        // боком к зрителю, с лёгким поворотом туда-сюда
-        P3.mesh.rotation.y = Math.PI / 2 + Math.sin(t * 0.5) * 0.55;
-        P3.mesh.position.y = Math.sin(t * 0.9) * 0.07;
-      }
-      P3.renderer.render(P3.scene, P3.camera);
-    }
-    P3.raf = requestAnimationFrame(frame);
-  }
-
-  function show(id) {
-    document.querySelectorAll('.screen').forEach(function (s) { s.classList.remove('on'); });
-    document.getElementById(id).classList.add('on');
-  }
-
-  fetch('/assets/coloring/manifest.json')
-    .then(function (r) { return r.json(); })
-    .then(function (m) { manifest = m; })
-    .catch(function () {
-      show('s-error');
-      document.getElementById('err-text').textContent = I18N.t('cap.err.manifest');
-    });
-
-  // EXIF-поворот телефонных фото разруливает createImageBitmap
-  function loadBitmap(file) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(file, { imageOrientation: 'from-image' })
-        .catch(function () { return createImageBitmap(file); });
-    }
+  function dataUrlToCanvas(dataUrl) {
     return new Promise(function (resolve, reject) {
       var img = new Image();
-      img.onload = function () { resolve(img); };
+      img.onload = function () {
+        var cv = document.createElement('canvas');
+        cv.width = img.width;
+        cv.height = img.height;
+        cv.getContext('2d').drawImage(img, 0, 0);
+        resolve(cv);
+      };
       img.onerror = reject;
-      img.src = URL.createObjectURL(file);
+      img.src = dataUrl;
     });
   }
 
-  window.handlePhoto = function (source) {   // отдельно — для автотестов
-    show('s-busy');
-    return FishCapture.processPhoto(source, manifest).then(function (r) {
-      result = r;
-      document.getElementById('p-name').textContent =
-        I18N.t('cap.itis', { name: (r.titles && (r.titles[I18N.lang] || r.titles.ru)) || r.title });
-      // ползунок стартует с авто-положения: бледный рисунок уже подкручен
-      document.getElementById('boost').value = Math.round(r.boost.auto * 100);
-      show('s-preview');
-      show3D(r.kind);
-      return r;
-    }, function (err) {
-      document.getElementById('err-text').textContent = String(err.message || err);
-      show('s-error');
-      throw err;
-    });
-  };
+  // ── Загрузка метаданных и манифеста шаблонов ──────────────────────────────
+  async function init() {
+    var [mr, manr, draft] = await Promise.all([
+      fetch('/api/s/' + SKY_ID + '/meta'),
+      fetch('/assets/templates/manifest.json'),
+      loadDraft()
+    ]);
+    if (!mr.ok) { location.href = '/'; return; }
+    var meta = await mr.json();
+    document.getElementById('skyLabel').textContent = meta.name + ' • ' + meta.schoolYear;
+    manifest = await manr.json();
 
-  // Живая подстройка: пиксели пересчитываются из сырой копии, 3D-текстура
-  // обновляется через needsUpdate. Во время протяжки события схлопывает
-  // rAF-затвор, но rAF — только оптимизация: в перекрытой вкладке Chrome
-  // его замораживает, поэтому отпускание ползунка ('change') и отправка
-  // применяют значение синхронно, иначе рыбка уплывёт неподкрученной.
-  var boostEl = document.getElementById('boost');
-  var boostQueued = false;
-  function applyBoost() {
-    boostQueued = false;
-    if (!result || !result.boost) return;
-    var v = boostEl.value / 100;
-    if (result.boost.value === v) return;
-    result.boost.set(v);
-    if (P3.mesh && P3.mesh.material.map) P3.mesh.material.map.needsUpdate = true;
-    var flat = document.getElementById('p-img');
-    if (!flat.hidden) flat.src = result.boost.pvCanvas.toDataURL('image/png');
+    var sel = document.getElementById('templateSelect');
+    manifest.templates.filter(function (t) { return t.side === 'front'; }).forEach(function (t) {
+      var opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.title;
+      sel.appendChild(opt);
+    });
+    var rectOpt = document.createElement('option');
+    rectOpt.value = 'freeform';
+    rectOpt.textContent = 'Свободная рамка (без фигурной обрезки)';
+    sel.appendChild(rectOpt);
+
+    if (draft && draft.state && (draft.state.frontOriginal || draft.state.backOriginal)) {
+      document.getElementById('draftBar').classList.add('on');
+      document.getElementById('restoreDraftBtn').onclick = async function () {
+        document.getElementById('draftBar').classList.remove('on');
+        state = Object.assign(state, draft.state);
+        if (state.frontOriginal) {
+          var img = await dataUrlToCanvas(state.frontOriginal);
+          var rect = NebosvodCapture.rectifySheet(img, manifest, 'front');
+          frontWorkCanvas = rect.canvas;
+          showFrontControls();
+        }
+        if (state.backOriginal) {
+          var bImg = await dataUrlToCanvas(state.backOriginal);
+          var bRect = NebosvodCapture.rectifySheet(bImg, manifest, 'back');
+          backBaseCanvas = bRect.canvas;
+          renderBackPreview();
+        }
+        applyAnswersToInputs();
+        goStep(Math.min(4, draft.step || 1));
+      };
+      document.getElementById('discardDraftBtn').onclick = function () {
+        document.getElementById('draftBar').classList.remove('on');
+        clearDraft();
+      };
+    }
   }
-  boostEl.addEventListener('input', function () {
-    if (!boostQueued) { boostQueued = true; requestAnimationFrame(applyBoost); }
-  });
-  boostEl.addEventListener('change', applyBoost);
 
-  document.getElementById('file').addEventListener('change', function () {
-    var file = this.files && this.files[0];
-    this.value = '';
-    if (!file || !manifest) return;
-    show('s-busy');
-    loadBitmap(file).then(window.handlePhoto, function () {
-      document.getElementById('err-text').textContent = I18N.t('cap.err.photo');
-      show('s-error');
+  function goStep(n) {
+    currentStep = n;
+    document.querySelectorAll('.screen').forEach(function (el) { el.classList.remove('on'); });
+    var map = { 1: 'step1', 2: 'step2', 3: 'step3', 4: 'step4', 5: 'stepDone' };
+    document.getElementById(map[n]).classList.add('on');
+    document.querySelectorAll('.step-pill').forEach(function (pill) {
+      var s = Number(pill.dataset.step);
+      pill.classList.toggle('active', s === n);
+      pill.classList.toggle('done', s < n);
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── Шаг 1: загрузка и обрезка лицевой стороны ─────────────────────────────
+  async function handleFrontFile(file) {
+    if (!file) return;
+    var err = document.getElementById('step1Err');
+    err.textContent = '';
+    try {
+      var img = await NebosvodCapture.fileToImage(file);
+      state.frontOriginal = NebosvodCapture.imageToDataUrl(img, 1800, 'image/jpeg', 0.9);
+      var rect = NebosvodCapture.rectifySheet(img, manifest, 'front');
+      frontWorkCanvas = rect.canvas;
+      state.frontDetected = rect.detected;
+      if (rect.detected && rect.template) {
+        state.templateId = rect.template.id;
+        state.adjust = { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0 };
+      } else {
+        state.adjust = { mode: 'manual', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0 };
+      }
+      showFrontControls();
+      saveDraft();
+    } catch (ex) {
+      err.textContent = ex.message || 'Не удалось обработать фото';
+    }
+  }
+
+  function showFrontControls() {
+    document.getElementById('frontPreviewWrap').style.display = 'block';
+    document.getElementById('toStep2Btn').disabled = false;
+    var tag = document.getElementById('frontDetectTag');
+    if (state.frontDetected) {
+      tag.className = 'status-tag';
+      tag.textContent = 'Метки листа найдены ✓ Перспектива выровнена автоматически';
+      document.getElementById('frontModeNote').textContent = 'Авто-вырезка по меткам (можно подправить ниже)';
+    } else {
+      tag.className = 'status-tag warn';
+      tag.textContent = 'Угловые метки не найдены — включена ручная обрезка звезды';
+      document.getElementById('frontModeNote').textContent = 'Подгоните звезду ползунками';
+    }
+    document.getElementById('templateSelect').value = state.templateId;
+    document.getElementById('adjDx').value = state.adjust.dx;
+    document.getElementById('adjDy').value = state.adjust.dy;
+    document.getElementById('adjScale').value = state.adjust.scale;
+    document.getElementById('adjRot').value = state.adjust.rot;
+    document.getElementById('adjBoost').value = state.adjust.boost;
+    redrawCutout();
+  }
+
+  function redrawCutout() {
+    if (!frontWorkCanvas) return;
+    document.getElementById('valDx').textContent = Number(state.adjust.dx).toFixed(2);
+    document.getElementById('valDy').textContent = Number(state.adjust.dy).toFixed(2);
+    document.getElementById('valScale').textContent = Number(state.adjust.scale).toFixed(2);
+    document.getElementById('valRot').textContent = state.adjust.rot + '°';
+    document.getElementById('valBoost').textContent = Math.round(state.adjust.boost * 100) + '%';
+
+    var tpl = manifest.templates.find(function (t) { return t.id === state.templateId; }) || null;
+    var cutCanvas = NebosvodCapture.renderStarCutout(frontWorkCanvas, tpl, state.adjust);
+    state.frontCutout = cutCanvas.toDataURL('image/png');
+    document.getElementById('frontCutoutPreview').src = state.frontCutout;
+  }
+
+  document.getElementById('frontCam').addEventListener('change', function (e) { handleFrontFile(e.target.files[0]); e.target.value = ''; });
+  document.getElementById('frontGallery').addEventListener('change', function (e) { handleFrontFile(e.target.files[0]); e.target.value = ''; });
+
+  ['adjDx', 'adjDy', 'adjScale', 'adjRot', 'adjBoost'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      state.adjust.dx = Number(document.getElementById('adjDx').value);
+      state.adjust.dy = Number(document.getElementById('adjDy').value);
+      state.adjust.scale = Number(document.getElementById('adjScale').value);
+      state.adjust.rot = Number(document.getElementById('adjRot').value);
+      state.adjust.boost = Number(document.getElementById('adjBoost').value);
+      redrawCutout();
+    });
+    document.getElementById(id).addEventListener('change', saveDraft);
   });
 
-  window.releaseFish = function () {         // отдельно — для автотестов
-    if (!result) return Promise.reject(new Error(I18N.t('cap.err.nofish')));
-    applyBoost();   // страховка: rAF мог не успеть — уходит то, что на ползунке
-    document.getElementById('busy-text').textContent = I18N.t('cap.sending');
-    show('s-busy');
-    return fetch(Tank.api + '/fish', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      // текстура запекается с текущим положением ползунка — в аквариум
-      // уплывает то, что человек видел на превью
-      body: JSON.stringify({
-        kind: result.kind,
-        texture: result.boost ? result.boost.bake().texture : result.texture
-      })
-    }).then(function (r) {
-      if (!r.ok) throw new Error(I18N.t('cap.err.status', { code: r.status }));
-      return r.json();
-    }).then(function (r) {
-      show('s-done');
-      tellTank();
-      return r;
-    }, function (err) {
-      document.getElementById('err-text').textContent = I18N.t('cap.err.send', { msg: err.message || err });
-      show('s-error');
-      throw err;
-    });
+  document.getElementById('templateSelect').addEventListener('change', function () {
+    state.templateId = this.value;
+    if (this.value === 'freeform') state.adjust.mode = 'manual';
+    else if (state.frontDetected) state.adjust.mode = 'sheet';
+    redrawCutout();
+    saveDraft();
+  });
+
+  document.getElementById('resetCropBtn').onclick = function () {
+    state.adjust = { mode: state.frontDetected ? 'sheet' : 'manual', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0 };
+    showFrontControls();
+    saveDraft();
   };
 
-  document.getElementById('b-release').addEventListener('click', function () { window.releaseFish(); });
+  document.getElementById('toStep2Btn').onclick = function () { goStep(2); saveDraft(); };
+
+  // ── Шаг 2: загрузка обратной стороны ──────────────────────────────────────
+  async function handleBackFile(file) {
+    if (!file) return;
+    var err = document.getElementById('step2Err');
+    err.textContent = '';
+    try {
+      var img = await NebosvodCapture.fileToImage(file);
+      state.backOriginal = NebosvodCapture.imageToDataUrl(img, 1800, 'image/jpeg', 0.9);
+      var rect = NebosvodCapture.rectifySheet(img, manifest, 'back');
+      backBaseCanvas = rect.canvas;
+      state.backDetected = rect.detected;
+      state.backRotation = 0;
+      renderBackPreview();
+      saveDraft();
+    } catch (ex) {
+      err.textContent = ex.message || 'Не удалось прочитать фото обратной стороны';
+    }
+  }
+
+  function renderBackPreview() {
+    if (!backBaseCanvas) return;
+    document.getElementById('backPreviewWrap').style.display = 'block';
+    document.getElementById('runOcrBtn').disabled = false;
+    document.getElementById('skipOcrBtn').style.display = '';
+
+    var tag = document.getElementById('backDetectTag');
+    tag.className = state.backDetected ? 'status-tag' : 'status-tag warn';
+    tag.textContent = state.backDetected
+      ? 'Анкета выровнена по 4 угловым меткам ✓'
+      : 'Метки не найдены — проверьте ориентацию фото перед распознаванием';
+
+    var rotated = state.backRotation ? NebosvodCapture.rotateCanvas(backBaseCanvas, state.backRotation) : backBaseCanvas;
+    var ocrCanvas = NebosvodCapture.cropBackForOcr(rotated, state.backDetected && state.backRotation === 0);
+    state.backForOcr = ocrCanvas.toDataURL('image/jpeg', 0.9);
+    document.getElementById('backPreviewImg').src = state.backForOcr;
+  }
+
+  document.getElementById('backCam').addEventListener('change', function (e) { handleBackFile(e.target.files[0]); e.target.value = ''; });
+  document.getElementById('backGallery').addEventListener('change', function (e) { handleBackFile(e.target.files[0]); e.target.value = ''; });
+  document.getElementById('rotateBackBtn').onclick = function () {
+    state.backRotation = (state.backRotation + 90) % 360;
+    renderBackPreview();
+    saveDraft();
+  };
+  document.getElementById('backTo1Btn').onclick = function () { goStep(1); };
+  document.getElementById('skipOcrBtn').onclick = function () {
+    document.getElementById('ocrSideImg').src = state.backForOcr || state.backOriginal;
+    document.getElementById('ocrStatusText').textContent = 'Ручное заполнение (вы можете запустить OCR кнопкой справа)';
+    goStep(3);
+  };
+
+  // ── Шаг 3: OCR через Polza.AI + бесплатный клиентский fallback ────────────
+  async function executeOcr() {
+    goStep(3);
+    document.getElementById('ocrSideImg').src = state.backForOcr || state.backOriginal;
+    var status = document.getElementById('ocrStatusText');
+    var retryBtn = document.getElementById('retryOcrBtn');
+    retryBtn.disabled = true;
+    status.textContent = 'Распознаём рукописный текст…';
+
+    try {
+      var resp = await fetch('/api/ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ skyId: SKY_ID, image: state.backForOcr || state.backOriginal })
+      });
+      var data = await resp.json();
+
+      if (data && data.ok) {
+        state.ocrMeta = { provider: data.provider || 'polza', model: data.model || '' };
+        if (data.name) state.name = data.name;
+        state.answers = Object.assign(state.answers, data.answers || {});
+        applyAnswersToInputs();
+        status.textContent = 'Текст распознан (' + (data.model || 'Polza.AI') + '). Проверьте и при необходимости поправьте ответы:';
+        saveDraft();
+        return;
+      }
+
+      // Бесплатный клиентский OCR fallback (Tesseract.js rus)
+      status.textContent = 'Запускаем бесплатный локальный OCR в браузере (загрузка русского словаря)…';
+      var localRes = await NebosvodCapture.runClientFallbackOcr(
+        state.backForOcr || state.backOriginal,
+        function (pct) { status.textContent = 'Локальное распознавание: ' + pct + '%…'; }
+      );
+      state.ocrMeta = { provider: 'tesseract-fallback', model: 'rus' };
+      if (localRes.name && !state.name) state.name = localRes.name;
+      Object.keys(localRes.answers || {}).forEach(function (k) {
+        if (localRes.answers[k]) state.answers[k] = localRes.answers[k];
+      });
+      applyAnswersToInputs();
+      status.textContent = 'Сработал бесплатный локальный OCR (' + (data.reason || 'резервный режим') + '). Проверьте поля вручную:';
+      saveDraft();
+    } catch (ex) {
+      status.textContent = 'Автораспознавание недоступно — заполните ответы вручную по фото слева.';
+    } finally {
+      retryBtn.disabled = false;
+    }
+  }
+
+  document.getElementById('runOcrBtn').onclick = executeOcr;
+  document.getElementById('retryOcrBtn').onclick = executeOcr;
+
+  document.getElementById('ocrPhotoBox').onclick = function () {
+    this.classList.toggle('zoomed');
+  };
+
+  function applyAnswersToInputs() {
+    document.getElementById('ansName').value = state.name || '';
+    document.getElementById('ansGame').value = state.answers.game || '';
+    document.getElementById('ansMovie').value = state.answers.movie || '';
+    document.getElementById('ansMusic').value = state.answers.music || '';
+    document.getElementById('ansHobby').value = state.answers.hobby || '';
+    document.getElementById('ansDream').value = state.answers.dream || '';
+    document.getElementById('ansTalent').value = state.answers.talent || '';
+  }
+
+  function syncAnswersFromInputs() {
+    state.name = document.getElementById('ansName').value.trim();
+    state.answers = {
+      game: document.getElementById('ansGame').value.trim(),
+      movie: document.getElementById('ansMovie').value.trim(),
+      music: document.getElementById('ansMusic').value.trim(),
+      hobby: document.getElementById('ansHobby').value.trim(),
+      dream: document.getElementById('ansDream').value.trim(),
+      talent: document.getElementById('ansTalent').value.trim()
+    };
+  }
+
+  ['ansName', 'ansGame', 'ansMovie', 'ansMusic', 'ansHobby', 'ansDream', 'ansTalent'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', saveDraft);
+  });
+
+  document.getElementById('backTo2Btn').onclick = function () { goStep(2); };
+  document.getElementById('confirmAnswersBtn').onclick = function () {
+    syncAnswersFromInputs();
+    var err = document.getElementById('step3Err');
+    err.textContent = '';
+    if (!state.name) {
+      err.textContent = 'Пожалуйста, укажите имя ребёнка.';
+      document.getElementById('ansName').focus();
+      return;
+    }
+    renderFinalPreview();
+    goStep(4);
+    saveDraft();
+  };
+
+  // ── Шаг 4: предпросмотр 3D-поворота и сохранение на сервер ────────────────
+  var miniFlipper = document.getElementById('miniFlipper');
+  miniFlipper.onclick = function () { miniFlipper.classList.toggle('flipped'); };
+
+  function renderFinalPreview() {
+    miniFlipper.classList.remove('flipped');
+    document.getElementById('previewFinalStar').src = state.frontCutout;
+    document.getElementById('previewFinalName').textContent = state.name;
+    document.getElementById('previewBackName').textContent = state.name;
+
+    var qs = [
+      ['1. Любимая игра', state.answers.game],
+      ['2. Фильм или мультфильм', state.answers.movie],
+      ['3. Любимая музыка', state.answers.music],
+      ['4. В свободное время', state.answers.hobby],
+      ['5. Мечта отправиться', state.answers.dream],
+      ['6. Получается хорошо', state.answers.talent]
+    ];
+    var box = document.getElementById('previewAnswersList');
+    box.innerHTML = '';
+    qs.forEach(function (pair) {
+      var d = document.createElement('div');
+      d.className = 'mini-qa';
+      var b = document.createElement('b');
+      b.textContent = pair[0];
+      var s = document.createElement('span');
+      s.textContent = pair[1] || '—';
+      d.appendChild(b);
+      d.appendChild(s);
+      box.appendChild(d);
+    });
+  }
+
+  document.getElementById('backTo3Btn').onclick = function () { goStep(3); };
+
+  document.getElementById('publishBtn').onclick = async function () {
+    var btn = this;
+    var err = document.getElementById('step4Err');
+    err.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Отправляем звезду…';
+
+    try {
+      var resp = await fetch('/api/s/' + SKY_ID + '/stars', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: state.name,
+          template: state.templateId,
+          frontCutout: state.frontCutout,
+          frontOriginal: state.frontOriginal,
+          backOriginal: state.backOriginal,
+          answers: state.answers,
+          ocrMeta: state.ocrMeta
+        })
+      });
+      var data = await resp.json();
+      if (!resp.ok) throw new Error(data.error || 'Не удалось сохранить звезду');
+      await clearDraft();
+      goStep(5);
+    } catch (ex) {
+      err.textContent = ex.message;
+      btn.disabled = false;
+      btn.textContent = '✦ Отправить звезду на небосвод';
+    }
+  };
+
+  document.getElementById('addAnotherBtn').onclick = function () {
+    location.reload();
+  };
+
+  init();
 })();
 </script>
 </body>

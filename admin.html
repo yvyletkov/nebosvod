@@ -3,711 +3,764 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-t="adm.doctitle">Аквариум — управление рыбками</title>
+<meta name="robots" content="noindex,nofollow">
+<title>НЕБОСВОД — Режим учителя</title>
+<link rel="stylesheet" href="/assets/ui.css">
 <style>
-  :root {
-    --ink: #eaf6ff;
-    --muted: #8aa6bd;
-    --card: rgba(9, 24, 40, 0.72);
-    --line: rgba(140, 200, 255, 0.16);
-    --accent: #58d6ff;
-    --danger: #ff6b7a;
-  }
-  * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh;
-    background: linear-gradient(180deg, #06263f 0%, #04101c 100%);
-    color: var(--ink);
-    font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 600px at 10% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+      radial-gradient(800px 600px at 90% 10%, rgba(167, 139, 250, 0.14), transparent 55%),
+      linear-gradient(180deg, #071026 0%, #030714 100%);
   }
-  .top {
-    position: sticky; top: 0; z-index: 2;
-    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-    padding: 14px 22px;
-    background: rgba(4, 16, 28, 0.9);
-    border-bottom: 1px solid var(--line);
-    backdrop-filter: blur(10px);
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 24px 18px 80px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 22px; flex-wrap: wrap;
   }
-  .top h1 { font-size: 17px; margin: 0; }
-  .top .count { color: var(--muted); font-size: 13px; }
-  .top .sp { flex: 1; }
-  .top a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  .topbar h1 { margin: 0; font-size: 22px; }
+  .grid-2 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px; margin-bottom: 20px;
+  }
+  .box { padding: 20px; }
+  .box h2 { margin: 0 0 12px; font-size: 17px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-  button, select {
-    cursor: pointer; font: inherit; font-size: 13px;
-    color: var(--ink); background: rgba(88, 214, 255, 0.12);
-    border: 1px solid var(--line); border-radius: 9px; padding: 8px 14px;
+  .stars-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin: 24px 0 14px;
   }
-  button:hover, select:hover { background: rgba(88, 214, 255, 0.25); }
-  select:disabled { opacity: 0.5; cursor: default; }
-  select option { background: #06263f; color: var(--ink); }
-  button.danger { color: var(--danger); border-color: rgba(255, 107, 122, 0.35); background: rgba(255, 107, 122, 0.08); }
-  button.danger:hover { background: rgba(255, 107, 122, 0.2); }
+  .stars-list {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+  }
+  .star-card {
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .star-head { display: flex; gap: 12px; align-items: center; }
+  .star-thumb {
+    width: 68px; height: 68px; object-fit: contain;
+    border-radius: 12px; background: rgba(4, 10, 26, 0.85);
+    border: 1px solid var(--line); padding: 4px;
+  }
+  .star-head h3 { margin: 0; font-size: 16px; }
+  .star-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .badge-arch {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; background: rgba(252,211,77,.16); color: var(--gold);
+  }
+  .star-snippet {
+    font-size: 12.5px; color: var(--muted);
+    background: rgba(5, 10, 26, 0.55); border-radius: 10px; padding: 9px 11px;
+  }
+  .star-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; }
 
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 20px 60px; }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 18px;
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 60;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(3, 7, 20, 0.82); backdrop-filter: blur(8px);
   }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    overflow: hidden;
-    display: flex; flex-direction: column;
+  .modal-bg.on { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto; padding: 22px;
   }
-  .card img, .card .ph {
-    width: 100%; aspect-ratio: 2 / 1; object-fit: contain;
-    background: #0a2233; display: block;
+  .edit-grid {
+    display: grid; grid-template-columns: 1fr 1.3fr; gap: 18px; align-items: start;
   }
-  .card .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .card .name { font-weight: 600; }
-  .card .date { color: var(--muted); font-size: 12.5px; }
-  .card button { align-self: stretch; }
+  .back-img {
+    width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #050a1c;
+  }
+  .trail-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .trail-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 10px;
+    background: rgba(252, 211, 77, 0.08); border: 1px solid rgba(252, 211, 77, 0.2);
+    font-size: 13px;
+  }
+  .err { color: var(--danger); font-size: 13px; margin-top: 6px; }
 
-  .empty {
-    text-align: center; color: var(--muted);
-    padding: 80px 20px;
+  @media (max-width: 720px) {
+    .edit-grid { grid-template-columns: 1fr; }
   }
-  .empty .big { font-size: 52px; margin-bottom: 12px; }
-
-  .clearrow { display: flex; justify-content: center; margin-top: 28px; }
-  .clearrow[hidden] { display: none; }
-
-  .settings {
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 14px 18px;
-    margin-bottom: 24px;
-  }
-  .settings[hidden] { display: none; }   /* display:flex иначе перебивает hidden */
-  /* Блок с сеткой: подпись отдельной строкой сверху, как над набором рыбок. */
-  .settings.block { display: block; }
-  .settings.block .label { display: block; margin: 0 0 12px; }
-  .settings .label { color: var(--muted); font-size: 13px; margin-right: 4px; }
-  .settings button[aria-pressed="true"] {
-    background: var(--accent); border-color: var(--accent);
-    color: #04101c; font-weight: 600;
-  }
-
-  /* Фоны выложены теми же карточками, что и рыбки из набора: картинка,
-     подпись, рамка. Сетка считает колонки от ширины полосы, поэтому строка
-     заполняется целиком и в узком окне, и в широком. */
-  .bgs {
-    display: grid; gap: 10px;
-    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  }
-  .bgitem, .bgadd {
-    position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px;
-    padding: 6px 6px 8px; max-width: 200px;
-    font: inherit; text-align: center; cursor: pointer; color: var(--ink);
-    background: rgba(10, 34, 51, .6); border: 1px solid var(--line); border-radius: 12px;
-    transition: border-color .15s, background .15s, transform .12s;
-  }
-  .bgitem:hover, .bgadd:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .bgitem img {
-    width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block;
-    border-radius: 8px; background: #0a2233;
-  }
-  .bgitem .t { font-size: 11.5px; line-height: 1.25; color: var(--muted); }
-  /* Выбранный фон: в аквариуме он один, и видно это должно быть с одного взгляда. */
-  .bgitem[data-on="1"] { border-color: var(--accent); background: rgba(88, 214, 255, .16); }
-  .bgitem[data-on="1"] .t { color: var(--accent); }
-
-  .bgdel {
-    position: absolute; top: -6px; right: -6px;
-    width: 22px; height: 22px; border-radius: 50%;
-    border: 1px solid var(--line); background: #16202b; color: var(--muted);
-    font-size: 13px; line-height: 1; cursor: pointer; padding: 0;
-    display: none; place-content: center;
-  }
-  .bgitem:hover .bgdel { display: grid; }
-  .bgdel:hover { background: #4a1d24; color: #ff9aa6; border-color: #7a2b36; }
-
-  .bgadd { border-style: dashed; color: var(--muted); justify-content: center; }
-  .bgadd .plus { font-size: 22px; line-height: 1; }
-  .bgadd[data-busy="1"] { border-style: solid; color: var(--accent); }
-
-  /* Внутри меню аквариума страница живёт как врезка: своя подложка, свои
-     ссылки на аквариум и съёмку там лишние — их даёт само меню. */
-  body.embed { background: none; min-height: 0; }
-  /* Шапку во врезке прячем целиком: имя аквариума и счётчик рыбок стоят
-     в самой карточке меню, а ссылки дублируют её пункты. */
-  body.embed .top { display: none; }
-  /* Половинки для меню: фон и рыбки — разные пункты, и путать их незачем. */
-  body.only-bg .grid, body.only-bg .empty, body.only-bg .clearrow,
-  body.only-fish .settings { display: none; }
-  body.embed .wrap { padding: 4px 4px 8px; }
-  body.embed .gate { position: absolute; }
-  body.embed .gaterow a { display: none; }
-
-  /* Замок на всю страницу. Не модалка: из окна выходят по «Отмена», а
-     отсюда выходят к аквариуму — управление без пароля не откроется. */
-  .gate {
-    position: fixed; inset: 0; z-index: 50;
-    display: grid; place-items: center; padding: 20px;
-    background: rgba(3, 12, 22, .88);
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  }
-  .gate[hidden] { display: none; }
-  .gatebox {
-    width: min(420px, 100%); text-align: center;
-    background: #0b2033; border: 1px solid var(--line);
-    border-radius: 20px; padding: 26px; box-shadow: 0 30px 80px rgba(0,10,20,.6);
-  }
-  .gatebox h2 { margin: 0 0 8px; font-size: 19px; }
-  .gatebox p { margin: 0; font-size: 13.5px; color: var(--muted); }
-  .gatebox input {
-    width: 100%; margin: 18px 0 0; font: inherit; font-size: 17px; text-align: center;
-    letter-spacing: 3px; font-family: ui-monospace, Consolas, monospace;
-    color: var(--ink); background: rgba(4,16,28,.6);
-    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
-  }
-  .gatebox input:focus { outline: none; border-color: var(--accent); }
-  .gaterow { display: flex; gap: 10px; margin-top: 14px; }
-  .gaterow button, .gaterow a {
-    flex: 1; cursor: pointer; font: inherit; font-size: 14px; text-decoration: none;
-    padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line);
-    color: var(--ink); background: rgba(88,214,255,.1);
-  }
-  .gaterow .go { background: var(--accent); border-color: var(--accent); color: #04101c; font-weight: 600; }
-  .gate .bad { margin-top: 12px; color: #ff9aa6; font-size: 13px; }
-
 </style>
 </head>
 <body>
-
-<div class="top">
-  <h1 id="tank-name"></h1>
-  <span class="count" id="count"></span>
-  <span class="sp"></span>
-  <a id="link-tank" data-t="adm.tank"></a>
-  <a id="link-capture" data-t="adm.capture"></a>
-  <a href="/print.html" data-t="adm.print"></a>
-  <a href="/" data-t="adm.home"></a>
-</div>
-
-<div class="gate" id="gate" hidden>
-  <div class="gatebox">
-    <h2 data-t="adm.gate.title"></h2>
-    <p data-t="adm.gate.text"></p>
-    <input id="gate-pass" type="password" inputmode="numeric" autocomplete="off"
-           spellcheck="false" data-t-ph="adm.gate.ph">
-    <div class="gaterow">
-      <a id="gate-back" data-t="adm.gate.back"></a>
-      <button class="go" id="gate-go" data-t="adm.gate.enter"></button>
-    </div>
-    <p class="bad" id="gate-bad" hidden></p>
-  </div>
-</div>
-
 <div class="wrap">
-  <div class="settings block">
-    <span class="label" data-t="adm.bg"></span>
-    <div class="bgs" id="bgs"></div>
-    <input type="file" id="bg-file" accept="image/png,image/jpeg,image/webp" hidden>
+  <div class="topbar">
+    <div>
+      <h1>Режим учителя</h1>
+      <div id="skySubtitle" style="font-size:13px;color:var(--muted)">Загрузка…</div>
+    </div>
+    <div class="row">
+      <a class="btn btn-sm" id="skyLink" href="/">← На небосвод</a>
+      <a class="btn btn-primary btn-sm" id="captureLink" href="/">+ Добавить звезду</a>
+    </div>
   </div>
 
-  <div class="grid" id="grid"></div>
-
-  <div class="empty" id="empty" hidden>
-    <div class="big">🫧</div>
-    <span data-t="adm.empty"></span><br>
-    <span data-t="adm.empty.sub"></span>
+  <!-- Экран ввода пароля, если класс защищён -->
+  <div class="glass-panel box" id="authBox" style="max-width:420px;margin:40px auto;display:none">
+    <h2>Вход для учителя</h2>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 14px">Введите пароль учителя, чтобы редактировать карточки, запускать OCR и управлять архивом.</p>
+    <form id="authForm">
+      <div class="field">
+        <label for="authPass">Пароль учителя</label>
+        <input class="input" id="authPass" type="password" required>
+      </div>
+      <div class="err" id="authErr"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px">Войти</button>
+    </form>
   </div>
 
-  <!-- Внизу, под самими рыбками: сверху эта кнопка стояла рядом с навигацией
-       и норовила нажаться заодно с ней. -->
-  <div class="clearrow" id="clearrow" hidden>
-    <button class="danger" id="b-clear" data-t="adm.clear"></button>
+  <div id="adminBody" style="display:none">
+    <div class="grid-2">
+      <!-- Настройки класса -->
+      <div class="glass-panel box">
+        <h2>Настройки класса и доступ</h2>
+        <div class="field">
+          <label for="editSkyName">Название класса</label>
+          <div class="row">
+            <input class="input" id="editSkyName" style="flex:1">
+            <button type="button" class="btn btn-sm" id="saveNameBtn">Сохранить</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="newPassInput">Пароль учителя (оставьте пустым, чтобы снять)</label>
+          <div class="row">
+            <input class="input" id="newPassInput" type="password" placeholder="Новый пароль" style="flex:1">
+            <button type="button" class="btn btn-sm" id="savePassBtn">Обновить пароль</button>
+          </div>
+        </div>
+        <div class="row" style="justify-content:space-between;margin-top:12px">
+          <span id="ocrServerBadge" style="font-size:12px;color:var(--muted)"></span>
+          <button type="button" class="btn btn-danger btn-sm" id="deleteSkyBtn">Удалить класс целиком</button>
+        </div>
+      </div>
+
+      <!-- «Звезда недели» -->
+      <div class="glass-panel box">
+        <h2>★ Звезда недели (игра-загадка)</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px">Выберите ученика и интересный факт из его карточки — остальные будут угадывать, чья это звезда.</p>
+        <div class="field">
+          <label for="sowStar">Ученик</label>
+          <select class="select" id="sowStar"></select>
+        </div>
+        <div class="field">
+          <label for="sowQuestion">Вопрос-подсказка</label>
+          <select class="select" id="sowQuestion">
+            <option value="game">1. Любимая игра</option>
+            <option value="movie">2. Любимый фильм / мультфильм</option>
+            <option value="music">3. Любимая музыка</option>
+            <option value="hobby">4. В свободное время</option>
+            <option value="dream">5. Мечта о путешествии</option>
+            <option value="talent">6. Получается особенно хорошо</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sowFact">Текст загаданного факта</label>
+          <input class="input" id="sowFact" placeholder="Подтянется автоматически или впишите свой">
+        </div>
+        <div class="row">
+          <button type="button" class="btn btn-gold btn-sm" id="sowSetBtn">Загадать на небосводе</button>
+          <button type="button" class="btn btn-sm" id="sowRevealBtn">Открыть ответ классу</button>
+          <button type="button" class="btn btn-sm" id="sowClearBtn">Снять</button>
+        </div>
+        <div id="sowStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- Архивация учебного года -->
+    <div class="glass-panel box" style="margin-bottom:20px">
+      <h2>Архивация учебного года</h2>
+      <div class="row">
+        <div class="field" style="margin:0;flex:1 1 180px">
+          <label for="archOldYear">Архивировать звёзды года</label>
+          <input class="input" id="archOldYear" placeholder="2025/2026">
+        </div>
+        <div class="field" style="margin:0;flex:1 1 180px">
+          <label for="archNextYear">Открыть новый учебный год</label>
+          <input class="input" id="archNextYear" placeholder="2026/2027">
+        </div>
+        <button type="button" class="btn btn-gold" id="archiveYearBtn" style="align-self:flex-end">Перенести текущие в архив</button>
+      </div>
+    </div>
+
+    <!-- Список звёзд -->
+    <div class="stars-toolbar">
+      <h2 style="margin:0;font-size:19px">Звёзды участников (<span id="starsCount">0</span>)</h2>
+      <div class="row">
+        <select class="select" id="filterStars" style="width:auto">
+          <option value="active">Текущий учебный год</option>
+          <option value="archived">Архив прошлых лет</option>
+          <option value="all">Все звёзды</option>
+        </select>
+      </div>
+    </div>
+    <div class="stars-list" id="starsList"></div>
   </div>
 </div>
 
-<script src="/assets/i18n.js"></script>
-<script src="/vendor/three.min.js"></script>
-<script src="/vendor/GLTFLoader.js"></script>
-<script src="/assets/fish-frame.js"></script>
-<script src="/assets/fish-thumbs.js"></script>
-<script src="/assets/modal.js"></script>
-<script src="/assets/tank.js"></script>
+<!-- Модалка редактирования звезды / повторного OCR / Звёздного следа -->
+<div class="modal-bg" id="editModal">
+  <div class="glass-panel modal-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <h2 style="margin:0" id="editModalTitle">Редактирование звезды</h2>
+      <button type="button" class="btn btn-sm" id="closeEditBtn">Закрыть</button>
+    </div>
+
+    <div class="edit-grid">
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Фото обратной стороны (рукопись)</div>
+        <img id="editBackImg" class="back-img" alt="Обратная сторона">
+        <input type="file" id="reuploadBackInput" accept="image/*,.heic,.heif" style="display:none">
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn btn-sm" id="reuploadBackBtn">📷 Загрузить новое фото оборота</button>
+          <button type="button" class="btn btn-gold btn-sm" id="rerunOcrBtn">↻ Запустить OCR заново</button>
+        </div>
+        <div id="editOcrNote" style="font-size:12px;color:var(--cyan);margin-top:6px"></div>
+
+        <!-- Звёздный след -->
+        <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+          <h3 style="margin:0 0 8px;font-size:15px;color:var(--gold)">✦ Звёздный след</h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 8px">Дополните карточку новыми достижениями, увлечениями или событиями — исходная звезда сохранится.</p>
+          <div class="field" style="margin-bottom:8px">
+            <select class="select" id="trailType">
+              <option value="achievement">Достижение</option>
+              <option value="hobby">Новое увлечение</option>
+              <option value="event">Интересное событие</option>
+              <option value="skill">Новый навык</option>
+            </select>
+          </div>
+          <div class="row">
+            <input class="input" id="trailText" placeholder="Например: Победа в олимпиаде" style="flex:1">
+            <button type="button" class="btn btn-gold btn-sm" id="addTrailBtn">+ Добавить</button>
+          </div>
+          <div class="trail-list" id="editTrailList"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="field">
+          <label for="edName">Имя ребёнка</label>
+          <input class="input" id="edName">
+        </div>
+        <div class="field">
+          <label for="edGame">1. Какая моя любимая игра?</label>
+          <textarea class="textarea" id="edGame" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="edMovie">2. Какой мой любимый фильм или мультфильм?</label>
+          <textarea class="textarea" id="edMovie" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="edMusic">3. Какую музыку я люблю слушать?</label>
+          <textarea class="textarea" id="edMusic" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="edHobby">4. Чем я люблю заниматься в свободное время?</label>
+          <textarea class="textarea" id="edHobby" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="edDream">5. Куда я мечтаю отправиться?</label>
+          <textarea class="textarea" id="edDream" rows="2"></textarea>
+        </div>
+        <div class="field">
+          <label for="edTalent">6. Что у меня получается особенно хорошо?</label>
+          <textarea class="textarea" id="edTalent" rows="2"></textarea>
+        </div>
+        <div class="err" id="editErr"></div>
+        <div class="row" style="justify-content:flex-end;margin-top:10px">
+          <button type="button" class="btn btn-primary" id="saveStarEditBtn">Сохранить изменения</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/assets/capture.js"></script>
 <script>
 (function () {
-  'use strict';
+  var m = /^\/s\/([abcdefghjkmnpqrstuvwxyz23456789]{10})\/admin/.exec(location.pathname);
+  if (!m) { location.href = '/'; return; }
+  var SKY_ID = m[1];
+  document.getElementById('skyLink').href = '/s/' + SKY_ID;
+  document.getElementById('captureLink').href = '/s/' + SKY_ID + '/capture';
 
-  if (!Tank.id) { location.replace('/'); return; }
+  var passKey = 'nebosvod_pass_' + SKY_ID;
+  var teacherPass = sessionStorage.getItem(passKey) || '';
+  var skyMeta = null;
+  var stars = [];
+  var manifest = null;
+  var editingStar = null;
+  var pendingBackDataUrl = null;
 
-  // Страница открыта во врезке меню аквариума. Меню зовёт её дважды и
-  // каждый раз просит только свою половину: ?only=bg — фоны, ?only=fish —
-  // рыбки. Целиком страница показывается по своему адресу /t/<id>/admin.
-  var params = new URLSearchParams(location.search);
-  var EMBED = params.has('embed');
-  var ONLY = params.get('only');
-  var inFrame = EMBED && window.parent !== window;
-  if (EMBED) document.body.classList.add('embed');
-  if (ONLY) document.body.classList.add('only-' + ONLY);
-
-  // Высота у страницы гуляет — от одной строки замка до сетки с рыбками.
-  // Врезка не тянется сама, поэтому свой рост она сообщает наружу.
-  // Открытое окно подтверждения бывает выше содержимого страницы — тогда
-  // врезке нужна его высота, иначе окно срежется по краям.
-  function frameHeight() {
-    return Math.max(document.body.scrollHeight,
-      (window.Modal && Modal.height && Modal.height()) || 0);
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('on'); }, 2500);
   }
 
-  if (inFrame) {
-    var tellHeight = function () {
-      try {
-        window.parent.postMessage({ aqua: 'height', height: frameHeight() }, location.origin);
-      } catch (e) { /* не критично */ }
-    };
-    if (window.ResizeObserver) new ResizeObserver(tellHeight).observe(document.body);
-    addEventListener('load', tellHeight);
-    tellHeight();
+  function apiHeaders(extra) {
+    var h = Object.assign({ 'Content-Type': 'application/json' }, extra || {});
+    if (teacherPass) h['X-Sky-Pass'] = teacherPass;
+    return h;
   }
 
-  document.getElementById('link-tank').href = Tank.url;
-  document.getElementById('link-capture').href = Tank.url + '/capture';
+  async function init() {
+    var [mr, manr] = await Promise.all([
+      fetch('/api/s/' + SKY_ID + '/meta'),
+      fetch('/assets/templates/manifest.json')
+    ]);
+    if (!mr.ok) { location.href = '/'; return; }
+    skyMeta = await mr.json();
+    manifest = await manr.json();
+    document.getElementById('skySubtitle').textContent = skyMeta.name + ' • ' + skyMeta.schoolYear;
 
-  // ── имя аквариума ──
-  var meta = { id: Tank.id, name: I18N.t('home.create.value') };
-
-  function renderMeta() {
-    document.getElementById('tank-name').textContent = '🐠 ' + meta.name;
-    document.title = meta.name + ' — ' + I18N.t('adm.title');
+    if (skyMeta.locked) {
+      if (teacherPass) {
+        var ar = await fetch('/api/s/' + SKY_ID + '/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: teacherPass })
+        });
+        if (ar.ok) { enterAdmin(); return; }
+      }
+      document.getElementById('authBox').style.display = 'block';
+    } else {
+      enterAdmin();
+    }
   }
-  renderMeta();
 
-  // Смена языка: подписи в разметке I18N перерисует сам, а собранное
-  // скриптом — имя, карточки рыбок, названия фонов — пересобираем тут.
-  addEventListener('aqua:lang', function () {
-    renderMeta();
-    if (!gate.hidden) showGate(gateMsg, gateVars);
-    Object.keys(cardById).forEach(function (id) { cardById[id]._retitle(); });
-    refresh();
-    loadBackgrounds();
+  document.getElementById('authForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var p = document.getElementById('authPass').value;
+    var r = await fetch('/api/s/' + SKY_ID + '/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: p })
+    });
+    if (!r.ok) {
+      document.getElementById('authErr').textContent = 'Неверный пароль';
+      return;
+    }
+    teacherPass = p;
+    sessionStorage.setItem(passKey, p);
+    document.getElementById('authBox').style.display = 'none';
+    enterAdmin();
   });
 
-  fetch(Tank.api + '/meta')
-    .then(function (r) {
-      // Аквариума нет — управлять нечем, уводим к списку, а из списка
-      // этот код заодно выкидываем, чтобы не висел призраком.
-      if (!r.ok) { Tank.forget(Tank.id); location.replace('/'); return null; }
-      return r.json();
-    })
-    .then(function (m) { if (m) { meta = m; renderMeta(); checkAccess(); } })
-    .catch(function () {});
-
-  // ── замок ──
-  // Страницу не прячем целиком: всё, что на ней видно, и так отдаётся по
-  // ссылке любому — рыбки, фоны, имя. Замок закрывает не показ, а руки:
-  // пока пароль не введён, ни одна кнопка до сервера не дойдёт.
-  var gate = document.getElementById('gate');
-  var gatePass = document.getElementById('gate-pass');
-  var gateBad = document.getElementById('gate-bad');
-  document.getElementById('gate-back').href = Tank.url;
-
-  var gateMsg = null;   // ключ сообщения, чтобы пережить смену языка
-
-  function showGate(key, vars) {
-    gateMsg = key || null;
-    gateVars = vars || null;
-    gate.hidden = false;
-    gateBad.hidden = !key;
-    gateBad.textContent = key ? I18N.t(key, vars) : '';
-    gatePass.value = '';
-    gatePass.focus();
-  }
-  var gateVars = null;
-
-  function checkAccess() {
-    // Фон меняют без пароля: это оформление, а не потеря детских рисунков.
-    if (ONLY === 'bg') return;
-    // Аквариум без пароля (заведён до того, как пароли появились) пускает
-    // всех; завести пароль предлагает меню аквариума.
-    if (!meta.locked) return;
-    if (!Tank.pass()) return showGate();
-    // Пароль в браузере может устареть: его сменили с другого устройства.
-    fetch(Tank.api + '/auth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: Tank.pass() })
-    }).then(function (r) {
-      if (r.ok) return;
-      Tank.setPass(Tank.id, null);
-      showGate(r.status === 429 ? 'adm.gate.many' : 'adm.gate.old');
-    }, function () { /* сервер молчит: разберётся первая же правка */ });
-  }
-
-  function enterGate() {
-    var value = gatePass.value.trim();
-    if (!value) return;
-    var btn = document.getElementById('gate-go');
-    btn.disabled = true;
-    fetch(Tank.api + '/auth', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: value })
-    }).then(function (r) {
-      btn.disabled = false;
-      if (r.ok) {
-        Tank.setPass(Tank.id, value);
-        gate.hidden = true;
-        return;
-      }
-      return r.json().catch(function () { return {}; }).then(function (e) {
-        if (r.status === 429) showGate('adm.gate.wait', { n: e.retryAfter || 60 });
-        else showGate('adm.gate.bad');
-      });
-    }, function () {
-      btn.disabled = false;
-      showGate('adm.gate.noserver');
-    });
-  }
-
-  document.getElementById('gate-go').onclick = enterGate;
-  gatePass.onkeydown = function (e) { if (e.key === 'Enter') enterGate(); };
-
-  // Правка вернулась с отказом — значит пароль сменили или его тут нет.
-  // Показываем замок и не даём тыкать дальше вслепую.
-  function guard(r) {
-    if (r && (r.status === 401 || r.status === 429)) {
-      Tank.setPass(Tank.id, null);
-      showGate(r.status === 429 ? 'adm.gate.many' : 'adm.gate.need');
-      return false;
+  async function enterAdmin() {
+    document.getElementById('adminBody').style.display = 'block';
+    document.getElementById('editSkyName').value = skyMeta.name;
+    document.getElementById('archOldYear').value = skyMeta.schoolYear;
+    var parts = String(skyMeta.schoolYear || '').split('/');
+    if (parts.length === 2 && !isNaN(Number(parts[1]))) {
+      document.getElementById('archNextYear').value = Number(parts[1]) + '/' + (Number(parts[1]) + 1);
+    } else {
+      document.getElementById('archNextYear').value = skyMeta.schoolYear;
     }
-    return true;
+    document.getElementById('ocrServerBadge').textContent = skyMeta.ocrConfigured
+      ? 'OCR Polza.AI: подключён ✓'
+      : 'OCR Polza.AI: ключ не задан (работает локальный фолбэк)';
+
+    await loadStars();
   }
 
-  // Пароль — показать, сменить, задать впервые — живёт в меню аквариума,
-  // рядом с кодом и ссылкой: всё про доступ собрано в одном месте.
+  async function loadStars() {
+    var filter = document.getElementById('filterStars').value;
+    var [mr, sr] = await Promise.all([
+      fetch('/api/s/' + SKY_ID + '/meta'),
+      fetch('/api/s/' + SKY_ID + '/stars?year=' + encodeURIComponent(filter))
+    ]);
+    skyMeta = await mr.json();
+    var data = await sr.json();
+    stars = data.stars || [];
+    document.getElementById('starsCount').textContent = stars.length;
 
-  // Переименование живёт в меню аквариума: имя правят там, где его видно.
-
-  // Код аквариума и ссылку на него показывает меню самого аквариума —
-  // делиться удобнее оттуда, где аквариум перед глазами.
-
-  function paintCardThumbs() {
-    var slots = document.querySelectorAll('#grid [data-thumb]');
-    if (!slots.length) return;
-    FishThumbs.withPack(function (idx) {
-      slots.forEach(function (slot) {
-        var model = idx[slot.dataset.thumb];
-        if (!model) return;
-        FishThumbs.get(model, function (url) {
-          if (!url || !slot.parentNode) return;
-          var img = document.createElement('img');
-          img.src = url;
-          img.alt = '';
-          slot.parentNode.replaceChild(img, slot);
-        });
-      });
-    });
+    renderStarsList();
+    populateStarOfWeekSelect();
   }
 
-  var titles = {};   // вид → название на трёх языках, из манифеста раскрасок
-  fetch('/assets/coloring/manifest.json')
-    .then(function (r) { return r.json(); })
-    .then(function (m) {
-      m.fish.forEach(function (f) { titles[f.name] = f.titles || { ru: f.title }; });
-      refresh();
-    })
-    .catch(refresh);
+  function renderStarsList() {
+    var box = document.getElementById('starsList');
+    box.innerHTML = '';
+    if (!stars.length) {
+      box.innerHTML = '<div class="glass-panel box" style="grid-column:1/-1;text-align:center;color:var(--muted)">В этом разделе звёзд пока нет.</div>';
+      return;
+    }
+    stars.forEach(function (star) {
+      var card = document.createElement('div');
+      card.className = 'glass-panel star-card';
 
-  var LOCALE = { ru: 'ru-RU', en: 'en-GB', pl: 'pl-PL' };
-
-  function fmtDate(iso) {
-    try {
-      return new Date(iso).toLocaleString(LOCALE[I18N.lang] || 'ru-RU',
-        { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-    } catch (e) { return iso || ''; }
-  }
-
-  function fishName(item) {
-    var kind = item.type === 'pack' ? item.model : item.kind;
-    var t = titles[kind];
-    if (t) return t[I18N.lang] || t.ru;
-    // Вида нет в раскрасках — остаётся то, с чем рыбку записали.
-    return item.title || kind;
-  }
-
-  function fishCard(item) {
-    var pack = item.type === 'pack';
-    var card = document.createElement('div');
-    card.className = 'card';
-
-    // У раскрашенной рыбки картинка — сам рисунок ребёнка. У покупной
-    // рисунка нет, поэтому в карточке рендерим ту же миниатюру, что
-    // и в выборе; до отрисовки стоит заглушка.
-    card.innerHTML =
-      (pack ? '<div class="ph" data-thumb="' + item.model + '"></div>'
-            : '<img src="' + Tank.api + '/fish/' + item.id + '/texture.png" alt="" loading="lazy">') +
-      '<div class="body">' +
-      '  <span class="name"></span>' +
-      '  <span class="date"></span>' +
-      '  <button class="danger">' + I18N.t('adm.fish.del') + '</button>' +
-      '</div>';
-
-    // Подписи карточки собраны скриптом, значит и обновлять их при смене
-    // языка придётся скриптом же — данные для этого держим на самом узле.
-    card._retitle = function () {
-      card.querySelector('.date').textContent =
-        (pack ? I18N.t('adm.fish.pack') : '') + fmtDate(item.created);
-      card.querySelector('button').textContent = I18N.t('adm.fish.del');
-    };
-    card._retitle();
-
-    card.querySelector('button').onclick = function () {
-      var btn = this, shot = card.querySelector('img');
-      Modal.confirm({
-        title: I18N.t('adm.fish.del.title'),
-        // Про рисунок говорим отдельно: он единственный здесь
-        // невосстановимый, и человеку важно знать, что копия остаётся.
-        text: I18N.t(pack ? 'adm.fish.del.pack' : 'adm.fish.del.painted'),
-        image: shot ? shot.src : null,
-        caption: card.querySelector('.name').textContent
-      }).then(function (ok) {
-        if (!ok) return;
-        btn.disabled = true;
-        Tank.send(Tank.api + '/fish/' + item.id, { method: 'DELETE' })
-          .then(function (r) { guard(r); refresh(); }, refresh);
-      });
-    };
-    return card;
-  }
-
-  // Карточки живут между опросами. Раньше сетка собиралась заново каждые пять
-  // секунд, и браузер каждый раз перезагружал рисунки — на телефоне это
-  // выглядело как мигание всех рыбок. Теперь новые добавляются, ушедшие
-  // убираются, остальные остаются теми же узлами.
-  var cardById = {};
-
-  function refresh() {
-    fetch(Tank.api + '/fish').then(function (r) { return r.json(); }).then(function (list) {
-      var grid = document.getElementById('grid');
-      var seen = {};
-      document.getElementById('empty').hidden = list.length > 0;
-      document.getElementById('clearrow').hidden = !list.length;
-      document.getElementById('count').textContent =
-        list.length ? I18N.t('adm.fish.count', { n: list.length }) : '';
-
-      list.slice().reverse().forEach(function (item) {
-        seen[item.id] = true;
-        var card = cardById[item.id];
-        if (!card) card = cardById[item.id] = fishCard(item);
-        // Русское название приезжает манифестом позже самой рыбки.
-        card.querySelector('.name').textContent = fishName(item);
-        // Перестановка готового узла картинку не перезагружает.
-        grid.appendChild(card);
-      });
-
-      Object.keys(cardById).forEach(function (id) {
-        if (seen[id]) return;
-        cardById[id].remove();
-        delete cardById[id];
-      });
-
-      paintCardThumbs();
-    }).catch(function () {
-      document.getElementById('count').textContent = I18N.t('adm.noserver');
-    });
-  }
-
-  document.getElementById('b-clear').onclick = function () {
-    var n = document.querySelectorAll('#grid .card').length;
-    if (!n) return;
-    Modal.confirm({
-      title: I18N.t('adm.clear.title'),
-      text: I18N.t('adm.clear.text', { n: n }),
-      confirmLabel: I18N.t('adm.clear')
-    }).then(function (ok) {
-      if (!ok) return;
-      Tank.send(Tank.api + '/fish', { method: 'DELETE' })
-        .then(function (r) { guard(r); refresh(); }, refresh);
-    });
-  };
-
-  // ── настройки сцены аквариума ──
-  var sceneSettings = { background: null };
-
-  function renderSettings() {
-    document.querySelectorAll('.bgitem').forEach(function (t) {
-      t.dataset.on = (t.dataset.bg || null) === (sceneSettings.background || null) ? '1' : '0';
-    });
-  }
-
-  // ── галерея фонов ──
-  var bgBox = document.getElementById('bgs');
-  var bgFile = document.getElementById('bg-file');
-
-  function renderBackgrounds(list) {
-    bgBox.textContent = '';
-
-    var n = 0;
-    list.forEach(function (bg) {
-      // Имя файла человеку ничего не говорит, а подпись у карточки нужна:
-      // без неё плитки читаются как обрывки, а не как выбор из набора.
-      var title = bg.custom ? I18N.t('adm.bg.own') : I18N.t('adm.bg.one', { n: ++n });
-
-      var item = document.createElement('button');
-      item.className = 'bgitem';
-      item.type = 'button';
-      item.dataset.bg = bg.name;
-      item.title = title;
-      item.onclick = function () { postSettings({ background: bg.name }); };
-
+      var head = document.createElement('div');
+      head.className = 'star-head';
       var img = document.createElement('img');
-      img.src = bg.url;
-      img.alt = '';
-      img.loading = 'lazy';
-      item.appendChild(img);
+      img.className = 'star-thumb';
+      img.src = star.frontCutoutUrl || star.frontOriginalUrl || '';
+      var info = document.createElement('div');
+      info.innerHTML =
+        '<h3>' + esc(star.name) + '</h3>' +
+        '<div class="star-sub">' + esc(star.schoolYear) + (star.archived ? ' <span class="badge-arch">Архив</span>' : '') + '</div>';
+      head.appendChild(img);
+      head.appendChild(info);
 
-      var cap = document.createElement('span');
-      cap.className = 't';
-      cap.textContent = title;
-      item.appendChild(cap);
+      var snip = document.createElement('div');
+      snip.className = 'star-snippet';
+      snip.textContent =
+        'Игра: ' + (star.answers.game || '—') +
+        ' • Мечта: ' + (star.answers.dream || '—') +
+        (star.trail && star.trail.length ? ' • Следов: ' + star.trail.length : '');
 
-      // Удалять можно только свои: встроенные сервер защищает и сам.
-      if (bg.custom) {
-        var del = document.createElement('span');
-        del.className = 'bgdel';
-        del.textContent = '×';
-        del.title = I18N.t('adm.bg.del');
-        del.onclick = function (e) {
-          e.stopPropagation();
-          e.preventDefault();
-          Modal.confirm({
-            title: I18N.t('adm.bg.del.title'),
-            text: I18N.t('adm.bg.del.text'),
-            image: bg.url
-          }).then(function (ok) {
-            if (!ok) return;
-            Tank.send(Tank.api + '/backgrounds/' + encodeURIComponent(bg.name), { method: 'DELETE' })
-              .then(function (r) { guard(r); return loadBackgrounds(); }, loadBackgrounds);
-          });
-        };
-        item.appendChild(del);
-      }
+      var actions = document.createElement('div');
+      actions.className = 'star-actions';
 
-      bgBox.appendChild(item);
-    });
+      var editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-primary btn-sm';
+      editBtn.textContent = 'Редактировать / OCR / След';
+      editBtn.onclick = function () { openEditModal(star); };
 
-    var add = document.createElement('button');
-    add.className = 'bgadd';
-    add.id = 'bg-add';
-    add.type = 'button';
-    add.innerHTML = '<span class="plus">+</span><span class="t">' + I18N.t('adm.bg.add') + '</span>';
-    add.onclick = function () { bgFile.click(); };
-    bgBox.appendChild(add);
-
-    renderSettings();
-  }
-
-  function loadBackgrounds() {
-    return fetch(Tank.api + '/backgrounds')
-      .then(function (r) { return r.json(); })
-      .then(renderBackgrounds)
-      .then(function () {
-        // фон могли удалить прямо сейчас — перечитываем, что стоит в сцене
-        return fetch(Tank.api + '/settings').then(function (r) { return r.json(); });
-      })
-      .then(function (s) { sceneSettings = s; renderSettings(); })
-      .catch(function () {});
-  }
-
-  // Ужимаем на клиенте: с телефона прилетает 4000 px и 8 МБ, а фону хватает
-  // ширины экрана. Заодно не упираемся в лимит тела запроса на сервере.
-  var BG_MAX_W = 2560;          // шире этого — уменьшаем
-  var BG_KEEP_MAX = 4 * 1024 * 1024;   // до этого размера отправляем оригинал как есть
-
-  function prepare(file) {
-    return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-
-      img.onload = function () {
-        var k = Math.min(1, BG_MAX_W / img.width);
-
-        // Картинка и так по размеру — шлём оригинальные байты. Прогон через
-        // canvas ничего бы не выиграл: он переупаковывает PNG хуже, чем это
-        // сделал исходный кодировщик, и файл только растёт.
-        if (k === 1 && file.size <= BG_KEEP_MAX) {
-          URL.revokeObjectURL(url);
-          var fr = new FileReader();
-          fr.onload = function () { resolve(fr.result); };
-          fr.onerror = function () { reject(new Error(I18N.t('adm.bg.err.read'))); };
-          fr.readAsDataURL(file);
-          return;
-        }
-
-        // Пережимаем. Фон всегда непрозрачный, поэтому JPEG — он вчетверо
-        // легче PNG на фотографиях и подводных градиентах.
-        var c = document.createElement('canvas');
-        c.width = Math.round(img.width * k);
-        c.height = Math.round(img.height * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        resolve(c.toDataURL('image/jpeg', 0.88));
+      var archBtn = document.createElement('button');
+      archBtn.type = 'button';
+      archBtn.className = 'btn btn-sm';
+      archBtn.textContent = star.archived ? 'Вернуть из архива' : 'В архив';
+      archBtn.onclick = async function () {
+        await fetch('/api/s/' + SKY_ID + '/stars/' + star.id, {
+          method: 'PATCH',
+          headers: apiHeaders(),
+          body: JSON.stringify({ archived: !star.archived })
+        });
+        showToast(star.archived ? 'Звезда возвращена в текущий год' : 'Звезда перенесена в архив');
+        loadStars();
       };
 
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error(I18N.t('adm.bg.err.img'))); };
-      img.src = url;
+      var delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-danger btn-sm';
+      delBtn.textContent = 'Удалить';
+      delBtn.onclick = async function () {
+        if (!confirm('Удалить звезду «' + star.name + '» и оригиналы её фотографий безвозвратно?')) return;
+        await fetch('/api/s/' + SKY_ID + '/stars/' + star.id, {
+          method: 'DELETE',
+          headers: apiHeaders()
+        });
+        showToast('Звезда удалена');
+        loadStars();
+      };
+
+      actions.appendChild(editBtn);
+      actions.appendChild(archBtn);
+      actions.appendChild(delBtn);
+
+      card.appendChild(head);
+      card.appendChild(snip);
+      card.appendChild(actions);
+      box.appendChild(card);
     });
   }
 
-  bgFile.onchange = function () {
-    var file = bgFile.files && bgFile.files[0];
-    bgFile.value = '';   // чтобы повторный выбор того же файла тоже сработал
-    if (!file) return;
+  document.getElementById('filterStars').addEventListener('change', loadStars);
 
-    var add = document.getElementById('bg-add');
-    if (add) { add.dataset.busy = '1'; add.innerHTML = '<span>' + I18N.t('adm.bg.busy') + '</span>'; }
+  // ── Звезда недели ─────────────────────────────────────────────────────────
+  function populateStarOfWeekSelect() {
+    var sel = document.getElementById('sowStar');
+    sel.innerHTML = '';
+    var active = stars.filter(function (s) { return !s.archived; });
+    active.forEach(function (s) {
+      var opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = s.name;
+      sel.appendChild(opt);
+    });
+    if (skyMeta.starOfWeek) {
+      sel.value = skyMeta.starOfWeek.starId;
+      document.getElementById('sowQuestion').value = skyMeta.starOfWeek.questionKey;
+      document.getElementById('sowFact').value = skyMeta.starOfWeek.factText;
+      document.getElementById('sowStatus').textContent = skyMeta.starOfWeek.revealed
+        ? 'Сейчас открыт ответ: ' + skyMeta.starOfWeek.starName
+        : 'Загадана звезда: ' + skyMeta.starOfWeek.starName + ' (пока скрыта от учеников)';
+    } else {
+      document.getElementById('sowStatus').textContent = 'Сейчас «Звезда недели» не выбрана';
+      fillSowFact();
+    }
+  }
 
-    prepare(file)
-      .then(function (dataUrl) {
-        return Tank.send(Tank.api + '/backgrounds', {
-          body: JSON.stringify({ image: dataUrl })
-        }).then(function (r) {
-          // Отказ по паролю разбирает замок, окно об ошибке тут лишнее.
-          if (!guard(r)) return null;
-          return r.json();
-        });
-      })
-      .then(function (r) {
-        if (!r) return loadBackgrounds();
-        if (r.error) throw new Error(r.error);
-        return loadBackgrounds().then(function () {
-          return postSettings({ background: r.name });   // сразу показываем загруженный
-        });
-      })
-      .catch(function (e) {
-        Modal.alert({ title: I18N.t('adm.bg.fail'), text: String(e.message || e) });
-        return loadBackgrounds();
-      });
+  function fillSowFact() {
+    var sid = document.getElementById('sowStar').value;
+    var qk = document.getElementById('sowQuestion').value;
+    var st = stars.find(function (s) { return s.id === sid; });
+    if (st && st.answers) document.getElementById('sowFact').value = st.answers[qk] || '';
+  }
+  document.getElementById('sowStar').addEventListener('change', fillSowFact);
+  document.getElementById('sowQuestion').addEventListener('change', fillSowFact);
+
+  async function postStarOfWeek(payload) {
+    var r = await fetch('/api/s/' + SKY_ID + '/star-of-week', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify(payload)
+    });
+    var d = await r.json();
+    if (!r.ok) { alert(d.error || 'Ошибка'); return; }
+    skyMeta.starOfWeek = d.starOfWeek;
+    populateStarOfWeekSelect();
+    showToast('Звезда недели обновлена');
+  }
+
+  document.getElementById('sowSetBtn').onclick = function () {
+    postStarOfWeek({
+      starId: document.getElementById('sowStar').value,
+      questionKey: document.getElementById('sowQuestion').value,
+      factText: document.getElementById('sowFact').value.trim(),
+      revealed: false
+    });
+  };
+  document.getElementById('sowRevealBtn').onclick = function () {
+    postStarOfWeek({
+      starId: document.getElementById('sowStar').value,
+      questionKey: document.getElementById('sowQuestion').value,
+      factText: document.getElementById('sowFact').value.trim(),
+      revealed: true
+    });
+  };
+  document.getElementById('sowClearBtn').onclick = function () {
+    postStarOfWeek({ clear: true });
   };
 
-  loadBackgrounds();
+  // ── Настройки класса и архив года ─────────────────────────────────────────
+  document.getElementById('saveNameBtn').onclick = async function () {
+    var name = document.getElementById('editSkyName').value.trim();
+    if (!name) return;
+    var r = await fetch('/api/s/' + SKY_ID + '/meta', {
+      method: 'PATCH',
+      headers: apiHeaders(),
+      body: JSON.stringify({ name: name })
+    });
+    if (r.ok) { showToast('Название обновлено'); loadStars(); }
+  };
 
-  function postSettings(patch) {
-    return Tank.send(Tank.api + '/settings', {
-      body: JSON.stringify(patch)
-    }).then(function (r) {
-      // Отказ уже показал замок — дальше молча, без окон об ошибке.
-      if (!guard(r) || !r.ok) return null;
-      return r.json();
-    }).then(function (s) {
-      if (!s) return null;
-      sceneSettings = s;
-      renderSettings();
-      return s;
+  document.getElementById('savePassBtn').onclick = async function () {
+    var p = document.getElementById('newPassInput').value;
+    var r = await fetch('/api/s/' + SKY_ID + '/password', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({ password: p })
+    });
+    if (r.ok) {
+      teacherPass = p;
+      if (p) sessionStorage.setItem(passKey, p);
+      else sessionStorage.removeItem(passKey);
+      document.getElementById('newPassInput').value = '';
+      showToast(p ? 'Пароль учителя обновлён' : 'Пароль снят');
+    }
+  };
+
+  document.getElementById('archiveYearBtn').onclick = async function () {
+    var oldY = document.getElementById('archOldYear').value.trim();
+    var nextY = document.getElementById('archNextYear').value.trim();
+    if (!confirm('Перенести все текущие звёзды в архив "' + oldY + '" и начать год "' + nextY + '"?')) return;
+    var r = await fetch('/api/s/' + SKY_ID + '/archive-year', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({ archiveYear: oldY, nextYear: nextY })
+    });
+    var d = await r.json();
+    if (r.ok) {
+      showToast('Архивировано звёзд: ' + d.archivedCount);
+      loadStars();
+    }
+  };
+
+  document.getElementById('deleteSkyBtn').onclick = async function () {
+    if (!confirm('Удалить весь небосвод класса и все фотографии детей безвозвратно?')) return;
+    var r = await fetch('/api/s/' + SKY_ID, { method: 'DELETE', headers: apiHeaders() });
+    if (r.ok) location.href = '/';
+  };
+
+  // ── Модалка редактирования, повторного OCR и Звёздного следа ──────────────
+  var editModal = document.getElementById('editModal');
+  function openEditModal(star) {
+    editingStar = star;
+    pendingBackDataUrl = null;
+    document.getElementById('editModalTitle').textContent = 'Звезда: ' + star.name;
+    document.getElementById('editBackImg').src = star.backOriginalUrl || '';
+    document.getElementById('edName').value = star.name || '';
+    document.getElementById('edGame').value = star.answers.game || '';
+    document.getElementById('edMovie').value = star.answers.movie || '';
+    document.getElementById('edMusic').value = star.answers.music || '';
+    document.getElementById('edHobby').value = star.answers.hobby || '';
+    document.getElementById('edDream').value = star.answers.dream || '';
+    document.getElementById('edTalent').value = star.answers.talent || '';
+    document.getElementById('editOcrNote').textContent = '';
+    document.getElementById('editErr').textContent = '';
+    renderTrail(star.trail || []);
+    editModal.classList.add('on');
+  }
+  document.getElementById('closeEditBtn').onclick = function () { editModal.classList.remove('on'); };
+
+  function renderTrail(list) {
+    var box = document.getElementById('editTrailList');
+    box.innerHTML = '';
+    var labels = { hobby: 'Увлечение', achievement: 'Достижение', event: 'Событие', skill: 'Навык' };
+    list.forEach(function (tr) {
+      var row = document.createElement('div');
+      row.className = 'trail-row';
+      row.innerHTML = '<span><strong>' + esc(labels[tr.type] || 'Запись') + ':</strong> ' + esc(tr.text) + ' <small style="color:var(--muted)">(' + esc(tr.date) + ')</small></span>';
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'btn btn-danger btn-sm';
+      rm.textContent = '✕';
+      rm.onclick = async function () {
+        var r = await fetch('/api/s/' + SKY_ID + '/stars/' + editingStar.id + '/trail/' + tr.id, {
+          method: 'DELETE',
+          headers: apiHeaders()
+        });
+        if (r.ok) {
+          var d = await r.json();
+          editingStar = d.star;
+          renderTrail(editingStar.trail || []);
+          loadStars();
+        }
+      };
+      row.appendChild(rm);
+      box.appendChild(row);
     });
   }
 
+  document.getElementById('addTrailBtn').onclick = async function () {
+    var text = document.getElementById('trailText').value.trim();
+    if (!text) return;
+    var r = await fetch('/api/s/' + SKY_ID + '/stars/' + editingStar.id + '/trail', {
+      method: 'POST',
+      headers: apiHeaders(),
+      body: JSON.stringify({ type: document.getElementById('trailType').value, text: text })
+    });
+    if (r.ok) {
+      var d = await r.json();
+      editingStar = d.star;
+      document.getElementById('trailText').value = '';
+      renderTrail(editingStar.trail || []);
+      loadStars();
+      showToast('Запись добавлена в «Звёздный след»');
+    }
+  };
 
-  setInterval(refresh, 5000);
+  // Повторная загрузка фото обратной стороны и перезапуск OCR
+  document.getElementById('reuploadBackBtn').onclick = function () {
+    document.getElementById('reuploadBackInput').click();
+  };
+  document.getElementById('reuploadBackInput').addEventListener('change', async function (e) {
+    var file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    var note = document.getElementById('editOcrNote');
+    note.textContent = 'Загружаем новое фото…';
+    try {
+      var img = await NebosvodCapture.fileToImage(file);
+      pendingBackDataUrl = NebosvodCapture.imageToDataUrl(img, 1800, 'image/jpeg', 0.9);
+      document.getElementById('editBackImg').src = pendingBackDataUrl;
+      var rect = NebosvodCapture.rectifySheet(img, manifest, 'back');
+      var ocrCanvas = NebosvodCapture.cropBackForOcr(rect.canvas, rect.detected);
+      var ocrImg = ocrCanvas.toDataURL('image/jpeg', 0.9);
+      await runOcrIntoEditModal(ocrImg);
+    } catch (ex) {
+      note.textContent = 'Ошибка загрузки фото: ' + ex.message;
+    }
+  });
+
+  document.getElementById('rerunOcrBtn').onclick = async function () {
+    var src = pendingBackDataUrl || document.getElementById('editBackImg').src;
+    if (!src) return;
+    var img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = async function () {
+      var rect = NebosvodCapture.rectifySheet(img, manifest, 'back');
+      var ocrCanvas = NebosvodCapture.cropBackForOcr(rect.canvas, rect.detected);
+      await runOcrIntoEditModal(ocrCanvas.toDataURL('image/jpeg', 0.9));
+    };
+    img.src = src;
+  };
+
+  async function runOcrIntoEditModal(ocrDataUrl) {
+    var note = document.getElementById('editOcrNote');
+    note.textContent = 'Запускаем распознавание текста…';
+    var r = await fetch('/api/ocr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ skyId: SKY_ID, image: ocrDataUrl })
+    });
+    var data = await r.json();
+    if (data && data.ok) {
+      if (data.name) document.getElementById('edName').value = data.name;
+      if (data.answers) {
+        document.getElementById('edGame').value = data.answers.game || '';
+        document.getElementById('edMovie').value = data.answers.movie || '';
+        document.getElementById('edMusic').value = data.answers.music || '';
+        document.getElementById('edHobby').value = data.answers.hobby || '';
+        document.getElementById('edDream').value = data.answers.dream || '';
+        document.getElementById('edTalent').value = data.answers.talent || '';
+      }
+      note.textContent = 'OCR завершён (' + (data.model || 'Polza.AI') + '). Нажмите «Сохранить изменения».';
+    } else {
+      note.textContent = 'Запускаем локальный OCR fallback…';
+      try {
+        var loc = await NebosvodCapture.runClientFallbackOcr(ocrDataUrl, function (p) {
+          note.textContent = 'Локальный OCR: ' + p + '%…';
+        });
+        if (loc.name) document.getElementById('edName').value = loc.name;
+        if (loc.answers) {
+          if (loc.answers.game) document.getElementById('edGame').value = loc.answers.game;
+          if (loc.answers.movie) document.getElementById('edMovie').value = loc.answers.movie;
+          if (loc.answers.music) document.getElementById('edMusic').value = loc.answers.music;
+          if (loc.answers.hobby) document.getElementById('edHobby').value = loc.answers.hobby;
+          if (loc.answers.dream) document.getElementById('edDream').value = loc.answers.dream;
+          if (loc.answers.talent) document.getElementById('edTalent').value = loc.answers.talent;
+        }
+        note.textContent = 'Локальный OCR завершён. Проверьте поля и нажмите «Сохранить изменения».';
+      } catch {
+        note.textContent = 'OCR недоступен — поправьте ответы вручную.';
+      }
+    }
+  }
+
+  document.getElementById('saveStarEditBtn').onclick = async function () {
+    var name = document.getElementById('edName').value.trim();
+    if (!name) { document.getElementById('editErr').textContent = 'Укажите имя'; return; }
+    var payload = {
+      name: name,
+      answers: {
+        game: document.getElementById('edGame').value.trim(),
+        movie: document.getElementById('edMovie').value.trim(),
+        music: document.getElementById('edMusic').value.trim(),
+        hobby: document.getElementById('edHobby').value.trim(),
+        dream: document.getElementById('edDream').value.trim(),
+        talent: document.getElementById('edTalent').value.trim()
+      }
+    };
+    if (pendingBackDataUrl) payload.backOriginal = pendingBackDataUrl;
+
+    var r = await fetch('/api/s/' + SKY_ID + '/stars/' + editingStar.id, {
+      method: 'PATCH',
+      headers: apiHeaders(),
+      body: JSON.stringify(payload)
+    });
+    var d = await r.json();
+    if (!r.ok) { document.getElementById('editErr').textContent = d.error || 'Ошибка сохранения'; return; }
+    editModal.classList.remove('on');
+    showToast('Карточка звезды обновлена');
+    loadStars();
+  };
+
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  init();
 })();
 </script>
 </body>

@@ -1,14 +1,14 @@
 {
-  "name": "paper-aquarium",
+  "name": "nebosvod",
   "version": "1.0.0",
-  "description": "Paper Aquarium: a child colours a printed sheet, photographs it — and the fish swims in a 3D scene",
+  "description": "НЕБОСВОД: интерактивное звёздное небо класса из двусторонних бумажных звёзд с OCR и 3D-поворотом",
   "license": "MIT",
   "private": true,
   "type": "commonjs",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "coloring": "node tools/make-coloring.js",
+    "templates": "node tools/make-stars.js",
     "pdf": "node tools/make-pdf.js"
   },
   "engines": {
