@@ -221,6 +221,13 @@
       while (grp.children.length) {
         var ch = grp.children[0];
         grp.remove(ch);
+        ch.traverse(function (obj) {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (obj.material.map) obj.material.map.dispose();
+            obj.material.dispose();
+          }
+        });
       }
     }
 
@@ -535,6 +542,17 @@
       destroy: function () {
         cancelAnimationFrame(rafId);
         window.removeEventListener('resize', onResize);
+        clearGroup(starsGroup);
+        clearGroup(linesGroup);
+        clearGroup(nebulaGroup);
+        bgGeo.dispose();
+        bgMat.dispose();
+        bgTex.dispose();
+        shootGeo.dispose();
+        shootMat.dispose();
+        auraBlueTex.dispose();
+        auraGoldTex.dispose();
+        controls.dispose();
         renderer.dispose();
       }
     };

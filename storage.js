@@ -382,25 +382,30 @@ function createSupabaseStore(opts) {
         uploadObj(backPath, back)
       ]);
 
-      await pg('stars', {
-        method: 'POST',
-        body: {
-          id: starMeta.id,
-          sky_id: skyId,
-          name: starMeta.name,
-          template: starMeta.template,
-          school_year: starMeta.schoolYear,
-          archived: Boolean(starMeta.archived),
-          created: starMeta.created,
-          updated: starMeta.updated,
-          answers: starMeta.answers,
-          trail: starMeta.trail || [],
-          ocr_meta: starMeta.ocrMeta || null,
-          front_cutout_path: cutPath,
-          front_original_path: frontPath,
-          back_original_path: backPath
-        }
-      });
+      try {
+        await pg('stars', {
+          method: 'POST',
+          body: {
+            id: starMeta.id,
+            sky_id: skyId,
+            name: starMeta.name,
+            template: starMeta.template,
+            school_year: starMeta.schoolYear,
+            archived: Boolean(starMeta.archived),
+            created: starMeta.created,
+            updated: starMeta.updated,
+            answers: starMeta.answers,
+            trail: starMeta.trail || [],
+            ocr_meta: starMeta.ocrMeta || null,
+            front_cutout_path: cutPath,
+            front_original_path: frontPath,
+            back_original_path: backPath
+          }
+        });
+      } catch (err) {
+        await removeObjs([cutPath, frontPath, backPath]);
+        throw err;
+      }
 
       return formatPublicStar(skyId, starMeta, { cut: cut.ext, front: front.ext, back: back.ext });
     },
@@ -456,10 +461,10 @@ function createSupabaseStore(opts) {
     },
     async deleteStar(skyId, starId) {
       const cur = await this.getStar(skyId, starId);
+      await pg(`stars?id=eq.${encodeURIComponent(starId)}&sky_id=eq.${encodeURIComponent(skyId)}`, { method: 'DELETE' });
       if (cur && cur._paths) {
         await removeObjs([cur._paths.cut, cur._paths.front, cur._paths.back]);
       }
-      await pg(`stars?id=eq.${encodeURIComponent(starId)}&sky_id=eq.${encodeURIComponent(skyId)}`, { method: 'DELETE' });
     },
     async archiveYear(skyId, archiveLabel, nextYear) {
       const sky = await this.getSky(skyId);

@@ -267,11 +267,10 @@ async function runPolzaOcr(imageDataUrl) {
 
 // ── Маршрутизатор HTTP ──────────────────────────────────────────────────────
 async function handleRequest(req, res) {
-  const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(urlObj.pathname);
-  const method = req.method.toUpperCase();
-
   try {
+    const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const pathname = decodeURIComponent(urlObj.pathname);
+    const method = req.method.toUpperCase();
     if (method === 'GET') {
       if (pathname === '/' || pathname === '/index.html') return sendFile(res, path.join(ROOT, 'index.html'));
       if (pathname === '/sky.html') return sendFile(res, path.join(ROOT, 'sky.html'));
@@ -418,7 +417,7 @@ async function handleRequest(req, res) {
       const patch = {};
       if (typeof body.name === 'string' && body.name.trim()) patch.name = body.name.trim().slice(0, 80);
       if (typeof body.schoolYear === 'string' && body.schoolYear.trim()) patch.schoolYear = body.schoolYear.trim().slice(0, 20);
-      const updated = await store.updateSky(skyId, patch);
+      const updated = Object.keys(patch).length ? await store.updateSky(skyId, patch) : skyMeta;
       return sendJson(res, 200, { id: updated.id, name: updated.name, schoolYear: updated.schoolYear });
     }
 
@@ -528,6 +527,14 @@ async function handleRequest(req, res) {
           frontOriginal: body.frontOriginal,
           backOriginal: body.backOriginal
         });
+        if (body.archived === true) {
+          const years = new Set(Array.isArray(skyMeta.archivedYears) ? skyMeta.archivedYears : []);
+          const sy = patch.schoolYear || starMeta.schoolYear || skyMeta.schoolYear;
+          if (sy && !years.has(sy)) {
+            years.add(sy);
+            await store.updateSky(skyId, { archivedYears: Array.from(years).sort().reverse() });
+          }
+        }
         return sendJson(res, 200, { star: updated });
       }
 

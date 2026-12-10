@@ -293,6 +293,7 @@
   var teacherPass = sessionStorage.getItem(passKey) || '';
   var skyMeta = null;
   var stars = [];
+  var activeStars = [];
   var manifest = null;
   var editingStar = null;
   var pendingBackDataUrl = null;
@@ -373,13 +374,23 @@
 
   async function loadStars() {
     var filter = document.getElementById('filterStars').value;
-    var [mr, sr] = await Promise.all([
+    var reqs = [
       fetch('/api/s/' + SKY_ID + '/meta'),
       fetch('/api/s/' + SKY_ID + '/stars?year=' + encodeURIComponent(filter))
-    ]);
-    skyMeta = await mr.json();
-    var data = await sr.json();
+    ];
+    if (filter !== 'active') {
+      reqs.push(fetch('/api/s/' + SKY_ID + '/stars?year=active'));
+    }
+    var responses = await Promise.all(reqs);
+    skyMeta = await responses[0].json();
+    var data = await responses[1].json();
     stars = data.stars || [];
+    if (filter === 'active') {
+      activeStars = stars;
+    } else if (responses[2]) {
+      var actData = await responses[2].json();
+      activeStars = actData.stars || [];
+    }
     document.getElementById('starsCount').textContent = stars.length;
 
     renderStarsList();
@@ -430,11 +441,13 @@
       archBtn.className = 'btn btn-sm';
       archBtn.textContent = star.archived ? 'Вернуть из архива' : 'В архив';
       archBtn.onclick = async function () {
-        await fetch('/api/s/' + SKY_ID + '/stars/' + star.id, {
+        var r = await fetch('/api/s/' + SKY_ID + '/stars/' + star.id, {
           method: 'PATCH',
           headers: apiHeaders(),
           body: JSON.stringify({ archived: !star.archived })
         });
+        var d = await r.json().catch(function () { return {}; });
+        if (!r.ok) { alert(d.error || 'Не удалось обновить звезду'); return; }
         showToast(star.archived ? 'Звезда возвращена в текущий год' : 'Звезда перенесена в архив');
         loadStars();
       };
@@ -445,10 +458,12 @@
       delBtn.textContent = 'Удалить';
       delBtn.onclick = async function () {
         if (!confirm('Удалить звезду «' + star.name + '» и оригиналы её фотографий безвозвратно?')) return;
-        await fetch('/api/s/' + SKY_ID + '/stars/' + star.id, {
+        var r = await fetch('/api/s/' + SKY_ID + '/stars/' + star.id, {
           method: 'DELETE',
           headers: apiHeaders()
         });
+        var d = await r.json().catch(function () { return {}; });
+        if (!r.ok) { alert(d.error || 'Не удалось удалить звезду'); return; }
         showToast('Звезда удалена');
         loadStars();
       };
@@ -470,8 +485,7 @@
   function populateStarOfWeekSelect() {
     var sel = document.getElementById('sowStar');
     sel.innerHTML = '';
-    var active = stars.filter(function (s) { return !s.archived; });
-    active.forEach(function (s) {
+    activeStars.forEach(function (s) {
       var opt = document.createElement('option');
       opt.value = s.id;
       opt.textContent = s.name;
@@ -493,7 +507,7 @@
   function fillSowFact() {
     var sid = document.getElementById('sowStar').value;
     var qk = document.getElementById('sowQuestion').value;
-    var st = stars.find(function (s) { return s.id === sid; });
+    var st = activeStars.find(function (s) { return s.id === sid; });
     if (st && st.answers) document.getElementById('sowFact').value = st.answers[qk] || '';
   }
   document.getElementById('sowStar').addEventListener('change', fillSowFact);
@@ -541,7 +555,10 @@
       headers: apiHeaders(),
       body: JSON.stringify({ name: name })
     });
-    if (r.ok) { showToast('Название обновлено'); loadStars(); }
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { alert(d.error || 'Не удалось обновить название'); return; }
+    showToast('Название обновлено');
+    loadStars();
   };
 
   document.getElementById('savePassBtn').onclick = async function () {
@@ -551,13 +568,13 @@
       headers: apiHeaders(),
       body: JSON.stringify({ password: p })
     });
-    if (r.ok) {
-      teacherPass = p;
-      if (p) sessionStorage.setItem(passKey, p);
-      else sessionStorage.removeItem(passKey);
-      document.getElementById('newPassInput').value = '';
-      showToast(p ? 'Пароль учителя обновлён' : 'Пароль снят');
-    }
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { alert(d.error || 'Не удалось обновить пароль'); return; }
+    teacherPass = p;
+    if (p) sessionStorage.setItem(passKey, p);
+    else sessionStorage.removeItem(passKey);
+    document.getElementById('newPassInput').value = '';
+    showToast(p ? 'Пароль учителя обновлён' : 'Пароль снят');
   };
 
   document.getElementById('archiveYearBtn').onclick = async function () {
@@ -569,17 +586,18 @@
       headers: apiHeaders(),
       body: JSON.stringify({ archiveYear: oldY, nextYear: nextY })
     });
-    var d = await r.json();
-    if (r.ok) {
-      showToast('Архивировано звёзд: ' + d.archivedCount);
-      loadStars();
-    }
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { alert(d.error || 'Ошибка архивации'); return; }
+    showToast('Архивировано звёзд: ' + d.archivedCount);
+    loadStars();
   };
 
   document.getElementById('deleteSkyBtn').onclick = async function () {
     if (!confirm('Удалить весь небосвод класса и все фотографии детей безвозвратно?')) return;
     var r = await fetch('/api/s/' + SKY_ID, { method: 'DELETE', headers: apiHeaders() });
-    if (r.ok) location.href = '/';
+    var d = await r.json().catch(function () { return {}; });
+    if (!r.ok) { alert(d.error || 'Не удалось удалить класс'); return; }
+    location.href = '/';
   };
 
   // ── Модалка редактирования, повторного OCR и Звёздного следа ──────────────
@@ -662,26 +680,41 @@
     note.textContent = 'Загружаем новое фото…';
     try {
       var img = await NebosvodCapture.fileToImage(file);
-      pendingBackDataUrl = NebosvodCapture.imageToDataUrl(img, 1800, 'image/jpeg', 0.9);
+      pendingBackDataUrl = NebosvodCapture.imageToDataUrl(img, 1200, 'image/jpeg', 0.78);
       document.getElementById('editBackImg').src = pendingBackDataUrl;
       var rect = NebosvodCapture.rectifySheet(img, manifest, 'back');
       var ocrCanvas = NebosvodCapture.cropBackForOcr(rect.canvas, rect.detected);
-      var ocrImg = ocrCanvas.toDataURL('image/jpeg', 0.9);
+      var ocrImg = ocrCanvas.toDataURL('image/jpeg', 0.84);
       await runOcrIntoEditModal(ocrImg);
     } catch (ex) {
       note.textContent = 'Ошибка загрузки фото: ' + ex.message;
     }
   });
 
-  document.getElementById('rerunOcrBtn').onclick = async function () {
-    var src = pendingBackDataUrl || document.getElementById('editBackImg').src;
-    if (!src) return;
+  document.getElementById('rerunOcrBtn').onclick = function () {
+    var src = pendingBackDataUrl || (editingStar && editingStar.backOriginalUrl);
+    var note = document.getElementById('editOcrNote');
+    if (!src) {
+      note.textContent = 'Фото обратной стороны отсутствует — загрузите его кнопкой слева.';
+      return;
+    }
+    var btn = this;
+    btn.disabled = true;
+    note.textContent = 'Подготавливаем изображение…';
     var img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = async function () {
-      var rect = NebosvodCapture.rectifySheet(img, manifest, 'back');
-      var ocrCanvas = NebosvodCapture.cropBackForOcr(rect.canvas, rect.detected);
-      await runOcrIntoEditModal(ocrCanvas.toDataURL('image/jpeg', 0.9));
+      try {
+        var rect = NebosvodCapture.rectifySheet(img, manifest, 'back');
+        var ocrCanvas = NebosvodCapture.cropBackForOcr(rect.canvas, rect.detected);
+        await runOcrIntoEditModal(ocrCanvas.toDataURL('image/jpeg', 0.84));
+      } finally {
+        btn.disabled = false;
+      }
+    };
+    img.onerror = function () {
+      btn.disabled = false;
+      note.textContent = 'Не удалось загрузить фото обратной стороны для OCR.';
     };
     img.src = src;
   };
@@ -689,12 +722,17 @@
   async function runOcrIntoEditModal(ocrDataUrl) {
     var note = document.getElementById('editOcrNote');
     note.textContent = 'Запускаем распознавание текста…';
-    var r = await fetch('/api/ocr', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ skyId: SKY_ID, image: ocrDataUrl })
-    });
-    var data = await r.json();
+    var data = null;
+    try {
+      var r = await fetch('/api/ocr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ skyId: SKY_ID, image: ocrDataUrl })
+      });
+      var raw = await r.text();
+      try { data = JSON.parse(raw); } catch {}
+    } catch {}
+
     if (data && data.ok) {
       if (data.name) document.getElementById('edName').value = data.name;
       if (data.answers) {

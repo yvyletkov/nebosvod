@@ -9,7 +9,7 @@
 
   var WORK_MAX = 1600;
   var PX_PER_MM = 6; // A4 (210×297) → 1260×1782
-  var CUTOUT_SIZE = 960;
+  var CUTOUT_SIZE = 720;
 
   var heicLoaderPromise = null;
   function ensureHeicLib() {
@@ -682,9 +682,10 @@
       var mQ = /^([1-6])[.)]\s*(.*)$/.exec(line);
       if (mQ) {
         curIdx = Number(mQ[1]) - 1;
-        // Убираем текст самого печатного вопроса, если он попал в строку
+        // Убираем текст самого печатного вопроса (как длинный, так и краткий вариант на звезде)
         var clean = mQ[2]
           .replace(/^(какая|какой|какую|чем|куда|что)[^?]*\?/i, '')
+          .replace(/^(?:любимая игра|любимый фильм[^:]*|любимая музыка|чем люблю заниматься|куда мечтаю отправиться|что получается лучше всего)\s*:?/i, '')
           .trim();
         if (clean) answers[keys[curIdx]] = (answers[keys[curIdx]] + ' ' + clean).trim();
         return;
@@ -692,9 +693,9 @@
       if (/любимая игра/i.test(line)) { curIdx = 0; return; }
       if (/фильм|мультфильм/i.test(line)) { curIdx = 1; return; }
       if (/музык/i.test(line)) { curIdx = 2; return; }
-      if (/свободное время/i.test(line)) { curIdx = 3; return; }
+      if (/свободное время|люблю заниматься/i.test(line)) { curIdx = 3; return; }
       if (/мечтаю отправиться/i.test(line)) { curIdx = 4; return; }
-      if (/особенно хорошо/i.test(line)) { curIdx = 5; return; }
+      if (/особенно хорошо|получается лучше/i.test(line)) { curIdx = 5; return; }
 
       if (curIdx >= 0 && curIdx < 6) {
         answers[keys[curIdx]] = (answers[keys[curIdx]] + ' ' + line).trim();
@@ -704,9 +705,15 @@
     return { name: name, answers: answers };
   }
 
+  function canvasToCutoutDataUrl(cv) {
+    var webp = cv.toDataURL('image/webp', 0.86);
+    return webp.indexOf('data:image/webp') === 0 ? webp : cv.toDataURL('image/png');
+  }
+
   global.NebosvodCapture = {
     fileToImage: fileToImage,
     imageToDataUrl: imageToDataUrl,
+    canvasToCutoutDataUrl: canvasToCutoutDataUrl,
     rotateCanvas: rotateCanvas,
     rectifySheet: rectifySheet,
     renderStarCutout: renderStarCutout,

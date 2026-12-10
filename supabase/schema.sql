@@ -29,6 +29,10 @@ create table if not exists public.stars (
 
 create index if not exists idx_stars_sky_id on public.stars(sky_id);
 
+-- Закрываем прямой доступ anon/authenticated через PostgREST (сервер ходит через service_role)
+alter table public.skies enable row level security;
+alter table public.stars enable row level security;
+
 -- Права для service_role (если в проекте ограничены права по умолчанию)
 grant usage on schema public to service_role;
 grant all on table public.skies, public.stars to service_role;

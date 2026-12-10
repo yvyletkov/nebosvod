@@ -193,7 +193,6 @@
     height: 100%;
     transform-style: preserve-3d;
     transition: transform .75s cubic-bezier(0.22, 1, 0.36, 1);
-    cursor: pointer;
   }
   .mini-flipper.flipped { transform: rotateY(180deg); }
   .mini-face {
@@ -208,6 +207,8 @@
     flex-direction: column;
   }
   .mini-front {
+    transform: rotateY(0deg);
+    cursor: pointer;
     background: radial-gradient(circle at 50% 45%, rgba(56,189,248,.18), rgba(10,18,44,.95) 70%);
     align-items: center;
     justify-content: space-between;
@@ -428,7 +429,7 @@
 
     <div class="mini-scene">
       <div class="mini-flipper" id="miniFlipper">
-        <div class="mini-face mini-front">
+        <div class="mini-face mini-front" id="miniFrontFace">
           <div style="font-size:12px;color:var(--muted)">Лицевая сторона • Нажмите для поворота ↻</div>
           <img id="previewFinalStar" alt="Звезда">
           <div style="font-size:22px;font-weight:700" id="previewFinalName"></div>
@@ -436,7 +437,7 @@
         <div class="mini-face mini-back">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
             <strong style="font-size:18px" id="previewBackName"></strong>
-            <span style="font-size:12px;color:var(--cyan)">↺ Повернуть</span>
+            <button type="button" class="btn btn-sm" id="miniFlipBackBtn">↺ Повернуть</button>
           </div>
           <div id="previewAnswersList"></div>
         </div>
@@ -479,6 +480,7 @@
     frontOriginal: '',
     frontCutout: '',
     frontDetected: false,
+    detectedTemplateId: '',
     templateId: 'classic5',
     adjust: { mode: 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 },
     backOriginal: '',
@@ -592,8 +594,11 @@
           backBaseCanvas = bRect.canvas;
           renderBackPreview();
         }
+        document.getElementById('ocrSideImg').src = state.backForOcr || state.backOriginal || '';
         applyAnswersToInputs();
-        goStep(Math.min(4, draft.step || 1));
+        var targetStep = Math.min(4, draft.step || 1);
+        if (targetStep === 4 && state.frontCutout) renderFinalPreview();
+        goStep(targetStep);
       };
       document.getElementById('discardDraftBtn').onclick = function () {
         document.getElementById('draftBar').classList.remove('on');
@@ -622,14 +627,16 @@
     err.textContent = '';
     try {
       var img = await NebosvodCapture.fileToImage(file);
-      state.frontOriginal = NebosvodCapture.imageToDataUrl(img, 1400, 'image/jpeg', 0.82);
+      state.frontOriginal = NebosvodCapture.imageToDataUrl(img, 1200, 'image/jpeg', 0.78);
       var rect = NebosvodCapture.rectifySheet(img, manifest, 'front');
       frontWorkCanvas = rect.canvas;
       state.frontDetected = rect.detected;
       if (rect.detected && rect.template) {
+        state.detectedTemplateId = rect.template.id;
         state.templateId = rect.template.id;
         state.adjust = { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
       } else {
+        state.detectedTemplateId = '';
         state.templateId = 'auto-cutout';
         state.adjust = { mode: 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
       }
@@ -675,7 +682,7 @@
 
     var tpl = manifest.templates.find(function (t) { return t.id === state.templateId; }) || null;
     var cutCanvas = NebosvodCapture.renderStarCutout(frontWorkCanvas, tpl, state.adjust);
-    state.frontCutout = cutCanvas.toDataURL('image/png');
+    state.frontCutout = NebosvodCapture.canvasToCutoutDataUrl(cutCanvas);
     document.getElementById('frontCutoutPreview').src = state.frontCutout;
   }
 
@@ -707,7 +714,13 @@
   });
 
   document.getElementById('resetCropBtn').onclick = function () {
-    state.adjust = { mode: state.frontDetected ? 'sheet' : 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
+    if (state.frontDetected && state.detectedTemplateId) {
+      state.templateId = state.detectedTemplateId;
+      state.adjust = { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
+    } else {
+      state.templateId = 'auto-cutout';
+      state.adjust = { mode: 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
+    }
     showFrontControls();
     saveDraft();
   };
@@ -721,7 +734,7 @@
     err.textContent = '';
     try {
       var img = await NebosvodCapture.fileToImage(file);
-      state.backOriginal = NebosvodCapture.imageToDataUrl(img, 1400, 'image/jpeg', 0.82);
+      state.backOriginal = NebosvodCapture.imageToDataUrl(img, 1200, 'image/jpeg', 0.78);
       var rect = NebosvodCapture.rectifySheet(img, manifest, 'back');
       backBaseCanvas = rect.canvas;
       state.backDetected = rect.detected;
@@ -747,7 +760,7 @@
 
     var rotated = state.backRotation ? NebosvodCapture.rotateCanvas(backBaseCanvas, state.backRotation) : backBaseCanvas;
     var ocrCanvas = NebosvodCapture.cropBackForOcr(rotated, state.backDetected && state.backRotation === 0);
-    state.backForOcr = ocrCanvas.toDataURL('image/jpeg', 0.9);
+    state.backForOcr = ocrCanvas.toDataURL('image/jpeg', 0.84);
     document.getElementById('backPreviewImg').src = state.backForOcr;
   }
 
@@ -863,7 +876,8 @@
 
   // ── Шаг 4: предпросмотр 3D-поворота и сохранение на сервер ────────────────
   var miniFlipper = document.getElementById('miniFlipper');
-  miniFlipper.onclick = function () { miniFlipper.classList.toggle('flipped'); };
+  document.getElementById('miniFrontFace').onclick = function () { miniFlipper.classList.add('flipped'); };
+  document.getElementById('miniFlipBackBtn').onclick = function () { miniFlipper.classList.remove('flipped'); };
 
   function renderFinalPreview() {
     miniFlipper.classList.remove('flipped');
@@ -917,8 +931,10 @@
           ocrMeta: state.ocrMeta
         })
       });
-      var data = await resp.json();
-      if (!resp.ok) throw new Error(data.error || 'Не удалось сохранить звезду');
+      var rawText = await resp.text();
+      var data = {};
+      try { data = JSON.parse(rawText); } catch {}
+      if (!resp.ok) throw new Error(data.error || ('Ошибка сервера ' + resp.status));
       await clearDraft();
       goStep(5);
     } catch (ex) {
