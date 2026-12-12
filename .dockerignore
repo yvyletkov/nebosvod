@@ -2,6 +2,7 @@
 
 !server.js
 !storage.js
+!interests-ai.js
 !package.json
 !*.html
 !assets

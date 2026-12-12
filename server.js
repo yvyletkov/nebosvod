@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { createLocalStore, createSupabaseStore, parseDataUrl, sanitizeAnswers, ANSWER_KEYS } = require('./storage');
+const { findSemanticConstellations } = require('./interests-ai');
 
 const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 8000;
@@ -95,6 +96,7 @@ function makeRateLimiter(windowMs, maxCount) {
 }
 const allowCreateSky = makeRateLimiter(3600 * 1000, LIMITS.skiesPerHour);
 const allowOcr = makeRateLimiter(3600 * 1000, LIMITS.ocrPerHour);
+const allowConstellations = makeRateLimiter(3600 * 1000, 30);
 
 // ── пароли (scrypt) ─────────────────────────────────────────────────────────
 function hashPassword(password) {
@@ -440,6 +442,16 @@ async function handleRequest(req, res) {
       else if (filter === 'archived') stars = stars.filter((s) => s.archived);
       else if (filter !== 'all') stars = stars.filter((s) => s.schoolYear === filter);
       return sendJson(res, 200, { stars });
+    }
+
+    if (method === 'GET' && subPath === '/constellations') {
+      if (!allowConstellations(clientKey(req))) return sendJson(res, 429, { ok: false });
+      const filter = urlObj.searchParams.get('year') || 'active';
+      let stars = await store.listStars(skyId);
+      if (filter === 'active') stars = stars.filter((s) => !s.archived);
+      else if (filter === 'archived') stars = stars.filter((s) => s.archived);
+      else if (filter !== 'all') stars = stars.filter((s) => s.schoolYear === filter);
+      return sendJson(res, 200, await findSemanticConstellations(stars, OCR_CONFIG));
     }
 
     if (method === 'POST' && subPath === '/stars') {

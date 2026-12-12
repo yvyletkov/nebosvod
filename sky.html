@@ -191,6 +191,11 @@
     gap: 12px;
   }
   .drawer.on { display: flex; }
+  .constellations-status { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .constellations-status.loading { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid rgba(125, 211, 252, .3); border-radius: 12px; background: rgba(125, 211, 252, .09); color: var(--ink); }
+  .constellations-status.loading::before { content: ''; flex: 0 0 18px; width: 18px; height: 18px; border: 2px solid rgba(125, 211, 252, .3); border-top-color: var(--cyan); border-radius: 50%; animation: constellation-spin .8s linear infinite; }
+  @keyframes constellation-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .constellations-status.loading::before { animation: none; } }
   .drawer-head {
     display: flex;
     align-items: center;
@@ -623,6 +628,8 @@
     <button type="button" class="btn btn-sm" id="closeDrawerBtn">✕</button>
   </div>
   <div style="font-size:12.5px;color:var(--muted)">Выберите общий интерес, чтобы зажечь созвездие между звёздами класса:</div>
+  <div id="constellationsStatus" class="constellations-status" role="status" aria-live="polite"></div>
+  <button type="button" class="btn btn-sm" id="retryConstellationsBtn" style="display:none">Повторить поиск похожих интересов</button>
   <button type="button" class="btn btn-sm" id="clearClusterBtn" style="display:none">Сбросить подсветку созвездия</button>
   <div class="drawer-list" id="clustersList"></div>
 </aside>
@@ -775,7 +782,7 @@
     polar: 'Полярная звезда',
     crystal6: 'Звезда-кристалл',
     comet: 'Звезда-комета',
-    'fat-star-front': 'Толстая звезда',
+    'fat-star-front': 'Звезда',
     'auto-cutout': 'Вырезанная звезда'
   };
 
@@ -805,6 +812,12 @@
   var stars = [];
   var activeStarIndex = -1;
   var activeClusterId = null;
+  var currentYearFilter = 'active';
+  var skyLoading = true;
+  var semanticGroups = null;
+  var semanticState = 'idle';
+  var semanticKey = '';
+  var semanticCache = new Map();
 
   var cosmos = NebosvodCosmos.create(document.getElementById('cosmos'), {
     onSelectStar: function (starId) {
@@ -821,6 +834,8 @@
   }
 
   async function loadSky(yearFilter) {
+    skyLoading = true;
+    renderClusters();
     var mr = await fetch('/api/s/' + SKY_ID + '/meta');
     if (!mr.ok) { location.href = '/'; return; }
     skyMeta = await mr.json();
@@ -851,12 +866,19 @@
     var sr = await fetch('/api/s/' + SKY_ID + '/stars?year=' + encodeURIComponent(yearFilter || 'active'));
     var sdata = await sr.json();
     stars = sdata.stars || [];
+    skyLoading = false;
+    currentYearFilter = yearFilter || 'active';
+    semanticKey = JSON.stringify([currentYearFilter, stars.map(function (s) { return [s.id, s.name, s.answers]; })]);
+    semanticGroups = semanticCache.get(semanticKey) || null;
+    semanticState = semanticGroups ? 'ready' : 'idle';
+    activeClusterId = null;
 
     document.getElementById('emptySky').classList.toggle('on', stars.length === 0);
 
     var weekId = (skyMeta.starOfWeek && skyMeta.starOfWeek.revealed) ? skyMeta.starOfWeek.starId : null;
     cosmos.setStars(stars, weekId);
     renderClusters();
+    if (drawer.classList.contains('on')) loadSemanticClusters();
     renderWeekBanner();
   }
 
@@ -905,6 +927,7 @@
   var drawer = document.getElementById('constellationsDrawer');
   document.getElementById('constellationsBtn').onclick = function () {
     drawer.classList.toggle('on');
+    if (drawer.classList.contains('on')) loadSemanticClusters();
   };
   document.getElementById('closeDrawerBtn').onclick = function () {
     drawer.classList.remove('on');
@@ -915,12 +938,46 @@
     renderClusters();
   };
 
+  async function loadSemanticClusters() {
+    if (stars.length < 2 || semanticState === 'loading' || semanticState === 'ready') return;
+    var requestKey = semanticKey;
+    semanticState = 'loading';
+    renderClusters();
+    try {
+      var response = await fetch('/api/s/' + SKY_ID + '/constellations?year=' + encodeURIComponent(currentYearFilter));
+      var data = await response.json();
+      if (!response.ok || !data.ok || !Array.isArray(data.groups)) throw new Error('unavailable');
+      if (requestKey !== semanticKey) return;
+      semanticGroups = data.groups;
+      semanticCache.set(requestKey, semanticGroups);
+      semanticState = 'ready';
+      activeClusterId = null;
+      cosmos.setHighlightedCluster(null);
+    } catch (e) {
+      if (requestKey !== semanticKey) return;
+      semanticState = 'error';
+    }
+    renderClusters();
+  }
+  document.getElementById('retryConstellationsBtn').onclick = function () {
+    semanticState = 'idle';
+    loadSemanticClusters();
+  };
+
   function renderClusters() {
     var listEl = document.getElementById('clustersList');
     var clearBtn = document.getElementById('clearClusterBtn');
     clearBtn.style.display = activeClusterId ? '' : 'none';
 
-    var clusters = NebosvodInterests.findConstellations(stars);
+    var status = document.getElementById('constellationsStatus');
+    var retry = document.getElementById('retryConstellationsBtn');
+    retry.style.display = semanticState === 'error' ? '' : 'none';
+    var loading = skyLoading || semanticState === 'loading';
+    status.classList.toggle('loading', loading);
+    status.textContent = skyLoading ? 'Загружаем звёзды класса…' : semanticState === 'loading' ? 'Ищем общие интересы с помощью ИИ. Обычно это занимает несколько секунд.' : stars.length < 2 ? '' : semanticState === 'ready' ? 'Похожие интересы найдены с помощью ИИ. Возможны неточности.' : semanticState === 'error' ? 'Смысловой поиск сейчас недоступен. Показаны совпадения по словам.' : '';
+    listEl.setAttribute('aria-busy', loading ? 'true' : 'false');
+    if (loading) { listEl.innerHTML = ''; return; }
+    var clusters = semanticGroups || NebosvodInterests.findConstellations(stars);
     listEl.innerHTML = '';
     if (!clusters.length) {
       listEl.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:10px 0">Пока недостаточно совпадений. Когда в классе появится больше звёзд с похожими играми, фильмами, музыкой или увлечениями — здесь появятся созвездия!</div>';

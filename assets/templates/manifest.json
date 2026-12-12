@@ -1512,7 +1512,7 @@
       "id": "fat-star-front",
       "variant": 2,
       "side": "front",
-      "title": "Толстая звезда — Лицо (с метками)",
+      "title": "Звезда — Лицо (с метками)",
       "subtitle": "Раскрась и сфотографируй по меткам, затем вырежи ножницами по пунктиру",
       "svgUrl": "/assets/templates/fat-star-front.svg",
       "markers": {
@@ -1922,7 +1922,7 @@
       "id": "fat-star-back",
       "variant": 2,
       "side": "back",
-      "title": "Толстая звезда — Оборот (анкета внутри, с метками)",
+      "title": "Звезда — Оборот (анкета внутри, с метками)",
       "subtitle": "Совмещается с лицевой стороной при двусторонней печати",
       "svgUrl": "/assets/templates/fat-star-back.svg",
       "markers": {

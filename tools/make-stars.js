@@ -330,7 +330,7 @@ function buildFatStarPair(frontMarkers, backMarkers) {
   <rect width="${SHEET.w}" height="${SHEET.h}" fill="#ffffff"/>
   ${frontCorners}
   <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД</text>
-  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.2" fill="#64748b">Толстая звезда • Лицевая сторона</text>
+  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.2" fill="#64748b">Звезда • Лицевая сторона</text>
   <path d="${d}" fill="none" stroke="#94a3b8" stroke-width="1.15" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
   <text x="105" y="274" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.1" fill="#64748b">1) Раскрась и напиши имя  2) Сфотографируй лист с метками  3) Вырежи звезду</text>
   <text x="105" y="280" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="2.8" fill="#94a3b8">Для двусторонней печати включите переворот по длинному краю</text>
@@ -355,7 +355,7 @@ function buildFatStarPair(frontMarkers, backMarkers) {
   <rect width="${SHEET.w}" height="${SHEET.h}" fill="#ffffff"/>
   ${backCorners}
   <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД</text>
-  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.2" fill="#64748b">Толстая звезда • Обратная сторона (анкета внутри)</text>
+  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.2" fill="#64748b">Звезда • Обратная сторона (анкета внутри)</text>
   <path d="${d}" fill="none" stroke="#94a3b8" stroke-width="1.15" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
   <text x="105" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.8" font-weight="700" fill="#0f172a">Имя:</text>
   <line x1="76" y1="100" x2="134" y2="100" stroke="#94a3b8" stroke-width="0.45"/>
@@ -428,7 +428,7 @@ function main() {
       id: 'fat-star-front',
       variant: 2,
       side: 'front',
-      title: 'Толстая звезда — Лицо (с метками)',
+      title: 'Звезда — Лицо (с метками)',
       subtitle: 'Раскрась и сфотографируй по меткам, затем вырежи ножницами по пунктиру',
       svgUrl: '/assets/templates/fat-star-front.svg',
       markers: fatFrontMarkers,
@@ -439,7 +439,7 @@ function main() {
       id: 'fat-star-back',
       variant: 2,
       side: 'back',
-      title: 'Толстая звезда — Оборот (анкета внутри, с метками)',
+      title: 'Звезда — Оборот (анкета внутри, с метками)',
       subtitle: 'Совмещается с лицевой стороной при двусторонней печати',
       svgUrl: '/assets/templates/fat-star-back.svg',
       markers: fatBackMarkers,
