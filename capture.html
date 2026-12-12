@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>НЕБОСВОД — Добавить свою звезду</title>
 <link rel="stylesheet" href="/assets/ui.css">
+<link rel="stylesheet" href="/assets/star.css?v=2">
 <style>
   body {
     min-height: 100vh;
@@ -278,7 +279,7 @@
   <!-- ШАГ 1: ЛИЦЕВАЯ СТОРОНА -->
   <section class="glass-panel panel screen on" id="step1">
     <h2>Шаг 1. Лицевая сторона звезды</h2>
-    <p class="lead">Сфотографируйте или загрузите раскрашенную вручную звезду (JPG, PNG или HEIC). Оригинальные цвета и рисунок ребёнка сохранятся без изменений.</p>
+    <p class="lead">Сфотографируйте или загрузите раскрашенную вручную звезду (JPG, PNG или HEIC). Убедитесь, что все четыре метки видны в кадре.</p>
 
     <div class="upload-actions">
       <button type="button" class="btn btn-primary big-btn" onclick="document.getElementById('frontCam').click()">📷 Сфотографировать</button>
@@ -294,10 +295,6 @@
       </div>
 
       <div class="crop-controls">
-        <div class="slider-item" style="grid-column: 1 / -1">
-          <label><span>Форма вырезки</span><span id="frontModeNote" style="color:var(--cyan)"></span></label>
-          <select class="select" id="templateSelect"></select>
-        </div>
         <div class="slider-item">
           <label><span>Сдвиг по горизонтали</span><span id="valDx">0</span></label>
           <input type="range" id="adjDx" min="-0.35" max="0.35" step="0.01" value="0">
@@ -314,14 +311,8 @@
           <label><span>Поворот</span><span id="valRot">0°</span></label>
           <input type="range" id="adjRot" min="-180" max="180" step="1" value="0">
         </div>
-        <div class="slider-item" id="bgTolWrap">
-          <label><span>Чувствительность фона</span><span id="valBgTol">42</span></label>
-          <input type="range" id="adjBgTol" min="12" max="85" step="1" value="42">
-        </div>
-        <div class="slider-item">
-          <label><span>Светлее бумага</span><span id="valBoost">0%</span></label>
-          <input type="range" id="adjBoost" min="0" max="1" step="0.05" value="0">
-        </div>
+        <div class="slider-item"><label for="adjBrightness">Яркость <span id="valBrightness">100%</span></label><input type="range" id="adjBrightness" min="50" max="200" value="100"></div>
+        <div class="slider-item"><label for="adjContrast">Контрастность <span id="valContrast">100%</span></label><input type="range" id="adjContrast" min="50" max="200" value="100"></div>
         <div class="slider-item" style="display:flex;align-items:flex-end">
           <button type="button" class="btn btn-sm" id="resetCropBtn" style="width:100%">Сбросить правки</button>
         </div>
@@ -362,7 +353,9 @@
       <button type="button" class="btn" id="backTo1Btn">← Назад</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn" id="skipOcrBtn" style="display:none">Заполнить вручную без OCR</button>
-        <button type="button" class="btn btn-primary" id="runOcrBtn" disabled>Распознать текст →</button>
+        <button type="button" class="btn btn-primary ocr-model-btn" data-model="google/gemini-2.5-flash-lite" disabled>Распознать текст (Gemini)</button>
+        <button type="button" class="btn btn-primary ocr-model-btn" data-model="openai/gpt-4o-mini" disabled>Распознать текст (GPT)</button>
+        <button type="button" class="btn btn-primary ocr-model-btn" data-model="qwen/qwen2.5-vl-72b-instruct" disabled>Распознать текст (Qwen)</button>
       </div>
     </div>
   </section>
@@ -370,11 +363,15 @@
   <!-- ШАГ 3: РАСПОЗНАВАНИЕ И РЕДАКТИРОВАНИЕ -->
   <section class="glass-panel panel screen" id="step3">
     <h2>Шаг 3. Проверка распознанного текста</h2>
-    <p class="lead">Проверьте, что ответы ребёнка перенесены верно. Вы можете исправить любое слово, дописать недостающее или заполнить пустое поле вручную.</p>
+    <p class="lead">Проверьте и исправьте ответы. Можно попробовать другую модель: распознанные ею поля заменят текущие, а пустые останутся без изменений.</p>
 
     <div class="ocr-banner">
       <span id="ocrStatusText">Готово к проверке</span>
-      <button type="button" class="btn btn-sm" id="retryOcrBtn">↻ Распознать заново</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn btn-sm ocr-model-btn" data-model="google/gemini-2.5-flash-lite">Распознать текст (Gemini)</button>
+        <button type="button" class="btn btn-sm ocr-model-btn" data-model="openai/gpt-4o-mini">Распознать текст (GPT)</button>
+        <button type="button" class="btn btn-sm ocr-model-btn" data-model="qwen/qwen2.5-vl-72b-instruct">Распознать текст (Qwen)</button>
+      </div>
     </div>
 
     <div class="ocr-grid">
@@ -425,24 +422,29 @@
   <!-- ШАГ 4: СОЗДАНИЕ ЦИФРОВОЙ ЗВЕЗДЫ -->
   <section class="glass-panel panel screen" id="step4">
     <h2>Шаг 4. Ваша двусторонняя звезда готова</h2>
-    <p class="lead">Нажмите на карточку, чтобы проверить 3D-поворот между рисунком и цифровой анкетой, а затем отправьте звезду на небосвод класса.</p>
+    <p class="lead">Проверьте обе стороны, затем отправьте звезду на небосвод класса.</p>
 
-    <div class="mini-scene">
-      <div class="mini-flipper" id="miniFlipper">
-        <div class="mini-face mini-front" id="miniFrontFace">
-          <div style="font-size:12px;color:var(--muted)">Лицевая сторона • Нажмите для поворота ↻</div>
-          <img id="previewFinalStar" alt="Звезда">
-          <div style="font-size:22px;font-weight:700" id="previewFinalName"></div>
-        </div>
-        <div class="mini-face mini-back">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <strong style="font-size:18px" id="previewBackName"></strong>
-            <button type="button" class="btn btn-sm" id="miniFlipBackBtn">↺ Повернуть</button>
-          </div>
-          <div id="previewAnswersList"></div>
-        </div>
-      </div>
-    </div>
+    <div class="star-scene"><div class="star-flipper" id="miniFlipper" role="button" tabindex="0" aria-label="Повернуть звезду">
+      <div class="star-face star-front"><img id="previewFinalStar" alt="Ваша звезда"></div>
+      <div class="star-face star-back">          <svg class="star-art" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <defs>
+              <radialGradient id="starBackGrad" cx="50%" cy="45%" r="58%">
+                <stop offset="0%" stop-color="#172554"/>
+                <stop offset="65%" stop-color="#0b1330"/>
+                <stop offset="100%" stop-color="#050919"/>
+              </radialGradient>
+              <linearGradient id="starGoldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fcd34d" stop-opacity="0.9"/>
+                <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.8"/>
+                <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.9"/>
+              </linearGradient>
+            </defs>
+            <path d="M 351.16 66.17 L 367.92 89.07 L 383.50 107.65 L 400.53 124.97 L 417.72 139.74 L 437.88 154.40 L 457.23 166.17 L 478.99 177.02 L 501.47 186.11 L 528.42 194.95 L 547.62 204.04 L 562.27 214.92 L 571.21 226.70 L 576.00 241.42 L 575.69 256.23 L 570.22 273.63 L 560.05 292.27 L 543.45 315.27 L 530.59 335.86 L 519.37 357.41 L 510.65 378.31 L 502.95 402.02 L 497.73 424.06 L 494.14 448.08 L 492.44 472.28 L 492.35 500.63 L 489.63 521.72 L 483.81 539.00 L 475.34 551.18 L 462.85 560.26 L 448.67 564.53 L 430.43 564.72 L 409.53 560.79 L 382.54 552.10 L 359.01 546.26 L 335.03 542.24 L 312.46 540.39 L 287.54 540.39 L 264.97 542.24 L 240.99 546.26 L 217.46 552.10 L 190.47 560.79 L 169.57 564.72 L 151.33 564.53 L 137.15 560.26 L 124.66 551.18 L 116.19 539.00 L 110.37 521.72 L 107.65 500.63 L 107.56 472.28 L 105.86 448.08 L 102.27 424.06 L 97.05 402.02 L 89.35 378.31 L 80.63 357.41 L 69.41 335.86 L 56.55 315.27 L 39.95 292.27 L 29.78 273.63 L 24.31 256.23 L 24.00 241.42 L 28.79 226.70 L 37.73 214.92 L 52.38 204.04 L 71.58 194.95 L 98.53 186.11 L 121.01 177.02 L 142.77 166.17 L 162.12 154.40 L 182.28 139.74 L 199.47 124.97 L 216.50 107.65 L 232.08 89.07 L 248.84 66.17 L 263.43 50.71 L 278.27 40.17 L 292.27 35.28 L 307.73 35.28 L 321.73 40.17 L 336.57 50.71 Z"
+                  fill="url(#starBackGrad)" stroke="url(#starGoldStroke)" stroke-width="4" stroke-linejoin="round"/>
+          </svg>
+<div class="star-content"><div class="star-heading"><h3 id="previewBackName"></h3><div id="previewBackYear" class="back-year"></div></div><div class="star-answers" id="previewAnswersList"></div></div></div>
+    </div></div>
+    <p class="star-hint">Нажмите на звезду, чтобы повернуть её</p>
 
     <div class="err" id="step4Err"></div>
     <div class="foot-nav">
@@ -481,8 +483,8 @@
     frontCutout: '',
     frontDetected: false,
     detectedTemplateId: '',
-    templateId: 'classic5',
-    adjust: { mode: 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 },
+    templateId: 'fat-star-front',
+    adjust: { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 100, contrast: 100 },
     backOriginal: '',
     backForOcr: '',
     backDetected: false,
@@ -558,30 +560,17 @@
     if (!mr.ok) { location.href = '/'; return; }
     var meta = await mr.json();
     document.getElementById('skyLabel').textContent = meta.name + ' • ' + meta.schoolYear;
+    document.getElementById('previewBackYear').textContent = 'Учебный год ' + meta.schoolYear;
     manifest = await manr.json();
-
-    var sel = document.getElementById('templateSelect');
-    var autoOpt = document.createElement('option');
-    autoOpt.value = 'auto-cutout';
-    autoOpt.textContent = 'Авто-выделение вырезанной звезды (со стола, без меток)';
-    sel.appendChild(autoOpt);
-
-    manifest.templates.filter(function (t) { return t.side === 'front'; }).forEach(function (t) {
-      var opt = document.createElement('option');
-      opt.value = t.id;
-      opt.textContent = t.title;
-      sel.appendChild(opt);
-    });
-    var rectOpt = document.createElement('option');
-    rectOpt.value = 'freeform';
-    rectOpt.textContent = 'Свободная рамка (без фигурной обрезки)';
-    sel.appendChild(rectOpt);
+    manifest.templates = manifest.templates.filter(function (t) { return t.variant === 2; });
 
     if (draft && draft.state && (draft.state.frontOriginal || draft.state.backOriginal)) {
       document.getElementById('draftBar').classList.add('on');
       document.getElementById('restoreDraftBtn').onclick = async function () {
         document.getElementById('draftBar').classList.remove('on');
         state = Object.assign(state, draft.state);
+        state.templateId = 'fat-star-front';
+        state.adjust = Object.assign({ dx: 0, dy: 0, scale: 1, rot: 0, brightness: 100, contrast: 100 }, state.adjust, { mode: state.frontDetected ? 'sheet' : 'manual' });
         if (state.frontOriginal) {
           var img = await dataUrlToCanvas(state.frontOriginal);
           var rect = NebosvodCapture.rectifySheet(img, manifest, 'front');
@@ -631,15 +620,9 @@
       var rect = NebosvodCapture.rectifySheet(img, manifest, 'front');
       frontWorkCanvas = rect.canvas;
       state.frontDetected = rect.detected;
-      if (rect.detected && rect.template) {
-        state.detectedTemplateId = rect.template.id;
-        state.templateId = rect.template.id;
-        state.adjust = { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
-      } else {
-        state.detectedTemplateId = '';
-        state.templateId = 'auto-cutout';
-        state.adjust = { mode: 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
-      }
+      state.detectedTemplateId = 'fat-star-front';
+      state.templateId = 'fat-star-front';
+      state.adjust = { mode: rect.detected ? 'sheet' : 'manual', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 100, contrast: 100 };
       showFrontControls();
       saveDraft();
     } catch (ex) {
@@ -651,23 +634,14 @@
     document.getElementById('frontPreviewWrap').style.display = 'block';
     document.getElementById('toStep2Btn').disabled = false;
     var tag = document.getElementById('frontDetectTag');
-    if (state.frontDetected) {
-      tag.className = 'status-tag';
-      tag.textContent = 'Метки листа найдены ✓ Перспектива выровнена автоматически';
-      document.getElementById('frontModeNote').textContent = 'Авто-вырезка по меткам (можно подправить ниже)';
-    } else {
-      tag.className = 'status-tag';
-      tag.textContent = 'Вырезанная звезда определена со стола ✓ (при необходимости подправьте порог фона)';
-      document.getElementById('frontModeNote').textContent = 'Режим вырезанной звезды без меток';
-    }
-    document.getElementById('templateSelect').value = state.templateId;
-    document.getElementById('bgTolWrap').style.display = state.adjust.mode === 'auto-cutout' ? '' : 'none';
+    tag.className = state.frontDetected ? 'status-tag' : 'status-tag warn';
+    tag.textContent = state.frontDetected ? 'Метки найдены — перспектива выровнена ✓' : 'Метки не найдены — настройте положение звезды ползунками или переснимите фото';
     document.getElementById('adjDx').value = state.adjust.dx;
     document.getElementById('adjDy').value = state.adjust.dy;
     document.getElementById('adjScale').value = state.adjust.scale;
     document.getElementById('adjRot').value = state.adjust.rot;
-    document.getElementById('adjBoost').value = state.adjust.boost;
-    document.getElementById('adjBgTol').value = state.adjust.bgTol != null ? state.adjust.bgTol : 42;
+    document.getElementById('adjBrightness').value = state.adjust.brightness || 100;
+    document.getElementById('adjContrast').value = state.adjust.contrast || 100;
     redrawCutout();
   }
 
@@ -677,11 +651,16 @@
     document.getElementById('valDy').textContent = Number(state.adjust.dy).toFixed(2);
     document.getElementById('valScale').textContent = Number(state.adjust.scale).toFixed(2);
     document.getElementById('valRot').textContent = state.adjust.rot + '°';
-    document.getElementById('valBoost').textContent = Math.round(state.adjust.boost * 100) + '%';
-    document.getElementById('valBgTol').textContent = state.adjust.bgTol != null ? state.adjust.bgTol : 42;
+    document.getElementById('valBrightness').textContent = (state.adjust.brightness || 100) + '%';
+    document.getElementById('valContrast').textContent = (state.adjust.contrast || 100) + '%';
 
     var tpl = manifest.templates.find(function (t) { return t.id === state.templateId; }) || null;
     var cutCanvas = NebosvodCapture.renderStarCutout(frontWorkCanvas, tpl, state.adjust);
+    var ctx = cutCanvas.getContext('2d');
+    var pixels = ctx.getImageData(0, 0, cutCanvas.width, cutCanvas.height);
+    var brightness = (state.adjust.brightness || 100) / 100, contrast = (state.adjust.contrast || 100) / 100;
+    for (var i = 0; i < pixels.data.length; i += 4) for (var c = 0; c < 3; c++) pixels.data[i + c] = (pixels.data[i + c] * brightness - 128) * contrast + 128;
+    ctx.putImageData(pixels, 0, 0);
     state.frontCutout = NebosvodCapture.canvasToCutoutDataUrl(cutCanvas);
     document.getElementById('frontCutoutPreview').src = state.frontCutout;
   }
@@ -689,38 +668,22 @@
   document.getElementById('frontCam').addEventListener('change', function (e) { handleFrontFile(e.target.files[0]); e.target.value = ''; });
   document.getElementById('frontGallery').addEventListener('change', function (e) { handleFrontFile(e.target.files[0]); e.target.value = ''; });
 
-  ['adjDx', 'adjDy', 'adjScale', 'adjRot', 'adjBoost', 'adjBgTol'].forEach(function (id) {
+  ['adjDx', 'adjDy', 'adjScale', 'adjRot', 'adjBrightness', 'adjContrast'].forEach(function (id) {
     document.getElementById(id).addEventListener('input', function () {
       state.adjust.dx = Number(document.getElementById('adjDx').value);
       state.adjust.dy = Number(document.getElementById('adjDy').value);
       state.adjust.scale = Number(document.getElementById('adjScale').value);
       state.adjust.rot = Number(document.getElementById('adjRot').value);
-      state.adjust.boost = Number(document.getElementById('adjBoost').value);
-      state.adjust.bgTol = Number(document.getElementById('adjBgTol').value);
+      state.adjust.brightness = Number(document.getElementById('adjBrightness').value);
+      state.adjust.contrast = Number(document.getElementById('adjContrast').value);
       redrawCutout();
     });
     document.getElementById(id).addEventListener('change', saveDraft);
   });
 
-  document.getElementById('templateSelect').addEventListener('change', function () {
-    state.templateId = this.value;
-    if (this.value === 'auto-cutout') state.adjust.mode = 'auto-cutout';
-    else if (this.value === 'freeform') state.adjust.mode = 'manual';
-    else if (state.frontDetected && manifest.templates.some(function (t) { return t.id === state.templateId && t.markers; })) state.adjust.mode = 'sheet';
-    else state.adjust.mode = 'manual';
-    document.getElementById('bgTolWrap').style.display = state.adjust.mode === 'auto-cutout' ? '' : 'none';
-    redrawCutout();
-    saveDraft();
-  });
-
   document.getElementById('resetCropBtn').onclick = function () {
-    if (state.frontDetected && state.detectedTemplateId) {
-      state.templateId = state.detectedTemplateId;
-      state.adjust = { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
-    } else {
-      state.templateId = 'auto-cutout';
-      state.adjust = { mode: 'auto-cutout', dx: 0, dy: 0, scale: 1, rot: 0, boost: 0, bgTol: 42 };
-    }
+    state.templateId = 'fat-star-front';
+    state.adjust = { mode: state.frontDetected ? 'sheet' : 'manual', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 100, contrast: 100 };
     showFrontControls();
     saveDraft();
   };
@@ -749,7 +712,7 @@
   function renderBackPreview() {
     if (!backBaseCanvas) return;
     document.getElementById('backPreviewWrap').style.display = 'block';
-    document.getElementById('runOcrBtn').disabled = false;
+    document.querySelectorAll('.ocr-model-btn').forEach(function (btn) { btn.disabled = false; });
     document.getElementById('skipOcrBtn').style.display = '';
 
     var tag = document.getElementById('backDetectTag');
@@ -758,9 +721,10 @@
       ? 'Анкета выровнена по 4 угловым меткам ✓'
       : 'Метки не найдены — проверьте ориентацию фото перед распознаванием';
 
-    var rotated = state.backRotation ? NebosvodCapture.rotateCanvas(backBaseCanvas, state.backRotation) : backBaseCanvas;
-    var ocrCanvas = NebosvodCapture.cropBackForOcr(rotated, state.backDetected && state.backRotation === 0);
-    state.backForOcr = ocrCanvas.toDataURL('image/jpeg', 0.84);
+    var tpl = manifest.templates.find(function (t) { return t.id === 'fat-star-back'; });
+    var ocrCanvas = NebosvodCapture.renderStarCutout(backBaseCanvas, tpl, { mode: state.backDetected ? 'sheet' : 'manual' });
+    if (state.backRotation) ocrCanvas = NebosvodCapture.rotateCanvas(ocrCanvas, state.backRotation);
+    state.backForOcr = ocrCanvas.toDataURL('image/png');
     document.getElementById('backPreviewImg').src = state.backForOcr;
   }
 
@@ -774,60 +738,56 @@
   document.getElementById('backTo1Btn').onclick = function () { goStep(1); };
   document.getElementById('skipOcrBtn').onclick = function () {
     document.getElementById('ocrSideImg').src = state.backForOcr || state.backOriginal;
-    document.getElementById('ocrStatusText').textContent = 'Ручное заполнение (вы можете запустить OCR кнопкой справа)';
+    document.getElementById('ocrStatusText').textContent = 'Заполните ответы вручную или выберите модель распознавания.';
     goStep(3);
   };
 
-  // ── Шаг 3: OCR через Polza.AI + бесплатный клиентский fallback ────────────
-  async function executeOcr() {
+  // ── Шаг 3: распознавание выбранной моделью ───────────────────────────────
+  async function executeOcr(model) {
+    if (currentStep === 3) syncAnswersFromInputs();
     goStep(3);
     document.getElementById('ocrSideImg').src = state.backForOcr || state.backOriginal;
     var status = document.getElementById('ocrStatusText');
-    var retryBtn = document.getElementById('retryOcrBtn');
-    retryBtn.disabled = true;
-    status.textContent = 'Распознаём рукописный текст…';
-
+    var buttons = document.querySelectorAll('.ocr-model-btn');
+    var fields = document.querySelectorAll('#step3 input, #step3 textarea');
+    var confirm = document.getElementById('confirmAnswersBtn');
+    var backButton = document.getElementById('backTo2Btn');
+    buttons.forEach(function (btn) { btn.disabled = true; });
+    fields.forEach(function (field) { field.readOnly = true; });
+    confirm.disabled = true;
+    backButton.disabled = true;
+    var modelName = model === 'google/gemini-2.5-flash-lite' ? 'Gemini' : model === 'openai/gpt-4o-mini' ? 'GPT' : 'Qwen';
+    status.textContent = modelName + ' получает фотографию и распознаёт текст. Это может занять до 30 секунд…';
     try {
       var resp = await fetch('/api/ocr', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skyId: SKY_ID, image: state.backForOcr || state.backOriginal })
+        body: JSON.stringify({ skyId: SKY_ID, image: state.backForOcr || state.backOriginal, model: model })
       });
+      status.textContent = modelName + ' обработала фотографию. Подготавливаем ответы…';
       var data = await resp.json();
-
-      if (data && data.ok) {
-        state.ocrMeta = { provider: data.provider || 'polza', model: data.model || '' };
-        if (data.name) state.name = data.name;
-        state.answers = Object.assign(state.answers, data.answers || {});
-        applyAnswersToInputs();
-        status.textContent = 'Текст распознан (' + (data.model || 'Polza.AI') + '). Проверьте и при необходимости поправьте ответы:';
-        saveDraft();
-        return;
-      }
-
-      // Бесплатный клиентский OCR fallback (Tesseract.js rus)
-      status.textContent = 'Запускаем бесплатный локальный OCR в браузере (загрузка русского словаря)…';
-      var localRes = await NebosvodCapture.runClientFallbackOcr(
-        state.backForOcr || state.backOriginal,
-        function (pct) { status.textContent = 'Локальное распознавание: ' + pct + '%…'; }
-      );
-      state.ocrMeta = { provider: 'tesseract-fallback', model: 'rus' };
-      if (localRes.name && !state.name) state.name = localRes.name;
-      Object.keys(localRes.answers || {}).forEach(function (k) {
-        if (localRes.answers[k]) state.answers[k] = localRes.answers[k];
+      if (!resp.ok || !data.ok) throw new Error(data.reason || data.error || 'Модель не ответила');
+      state.ocrMeta = { provider: data.provider || 'polza', model: data.model || model };
+      if (data.name) state.name = data.name;
+      Object.keys(data.answers || {}).forEach(function (key) {
+        if (data.answers[key]) state.answers[key] = data.answers[key];
       });
       applyAnswersToInputs();
-      status.textContent = 'Сработал бесплатный локальный OCR (' + (data.reason || 'резервный режим') + '). Проверьте поля вручную:';
+      status.textContent = modelName + ' распознала текст. Проверьте ответы или попробуйте другую модель.';
       saveDraft();
     } catch (ex) {
-      status.textContent = 'Автораспознавание недоступно — заполните ответы вручную по фото слева.';
+      status.textContent = modelName + ': ' + (ex.message === 'Failed to fetch' ? 'Не удалось связаться с сервером.' : ex.message) + ' Можно попробовать другую модель или заполнить ответы вручную.';
     } finally {
-      retryBtn.disabled = false;
+      buttons.forEach(function (btn) { btn.disabled = false; });
+      fields.forEach(function (field) { field.readOnly = false; });
+      confirm.disabled = false;
+      backButton.disabled = false;
     }
   }
 
-  document.getElementById('runOcrBtn').onclick = executeOcr;
-  document.getElementById('retryOcrBtn').onclick = executeOcr;
+  document.querySelectorAll('.ocr-model-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { executeOcr(btn.dataset.model); });
+  });
 
   document.getElementById('ocrPhotoBox').onclick = function () {
     this.classList.toggle('zoomed');
@@ -876,14 +836,13 @@
 
   // ── Шаг 4: предпросмотр 3D-поворота и сохранение на сервер ────────────────
   var miniFlipper = document.getElementById('miniFlipper');
-  document.getElementById('miniFrontFace').onclick = function () { miniFlipper.classList.add('flipped'); };
-  document.getElementById('miniFlipBackBtn').onclick = function () { miniFlipper.classList.remove('flipped'); };
+  miniFlipper.addEventListener('click', function () { miniFlipper.classList.toggle('flipped'); });
+  miniFlipper.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); miniFlipper.classList.toggle('flipped'); } });
 
   function renderFinalPreview() {
     miniFlipper.classList.remove('flipped');
     document.getElementById('previewFinalStar').src = state.frontCutout;
-    document.getElementById('previewFinalName').textContent = state.name;
-    document.getElementById('previewBackName').textContent = state.name;
+    document.getElementById('previewBackName').textContent = state.name.trim().replace(/\s+/, '\n');
 
     var qs = [
       ['1. Любимая игра', state.answers.game],
@@ -897,7 +856,7 @@
     box.innerHTML = '';
     qs.forEach(function (pair) {
       var d = document.createElement('div');
-      d.className = 'mini-qa';
+      d.className = 'star-answer';
       var b = document.createElement('b');
       b.textContent = pair[0];
       var s = document.createElement('span');

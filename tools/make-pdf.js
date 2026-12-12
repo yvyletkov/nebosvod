@@ -80,9 +80,8 @@ function renderPdf(chrome, url, outPath, profile) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nebosvod-pdf-'));
 
   try {
-    await renderPdf(chrome, `http://127.0.0.1:${port}/print.html?pdf=1&variant=1`, path.join(OUT, 'zvezdy.pdf'), profile);
     await renderPdf(chrome, `http://127.0.0.1:${port}/print.html?pdf=1&variant=2`, path.join(OUT, 'fat-star.pdf'), profile);
-    console.log('PDF готовы:', path.join(OUT, 'zvezdy.pdf'), 'и', path.join(OUT, 'fat-star.pdf'));
+    console.log('PDF готов:', path.join(OUT, 'fat-star.pdf'));
   } finally {
     server.close();
     fs.rmSync(profile, { recursive: true, force: true });

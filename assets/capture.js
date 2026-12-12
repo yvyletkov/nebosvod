@@ -9,46 +9,34 @@
 
   var WORK_MAX = 1600;
   var PX_PER_MM = 6; // A4 (210×297) → 1260×1782
-  var CUTOUT_SIZE = 720;
-
-  var heicLoaderPromise = null;
-  function ensureHeicLib() {
-    if (global.heic2any) return Promise.resolve(global.heic2any);
-    if (heicLoaderPromise) return heicLoaderPromise;
-    heicLoaderPromise = new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = '/vendor/heic2any.min.js';
-      s.onload = function () { resolve(global.heic2any); };
-      s.onerror = function () { reject(new Error('Не удалось загрузить конвертер HEIC')); };
-      document.head.appendChild(s);
-    });
-    return heicLoaderPromise;
-  }
+  var CUTOUT_SIZE = 1200;
 
   function isHeicFile(file) {
-    var name = (file.name || '').toLowerCase();
-    var type = (file.type || '').toLowerCase();
-    return type === 'image/heic' || type === 'image/heif' || /\.heic$|\.heif$/.test(name);
+    return /\.hei[cf]$/i.test(file.name || '') || /^image\/hei[cf]$/i.test(file.type || '');
+  }
+
+  async function loadImage(blob) {
+    var url = URL.createObjectURL(blob);
+    try {
+      return await new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { reject(new Error('Не удалось прочитать изображение')); };
+        img.src = url;
+      });
+    } finally { URL.revokeObjectURL(url); }
   }
 
   async function fileToImage(file) {
-    var blob = file;
-    if (isHeicFile(file)) {
-      var heic2any = await ensureHeicLib();
-      var converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
-      blob = Array.isArray(converted) ? converted[0] : converted;
+    try { return await loadImage(file); } catch (err) {
+      if (!isHeicFile(file)) throw err;
     }
-    var url = URL.createObjectURL(blob);
     try {
-      var img = await new Promise(function (resolve, reject) {
-        var el = new Image();
-        el.onload = function () { resolve(el); };
-        el.onerror = function () { reject(new Error('Не удалось прочитать изображение')); };
-        el.src = url;
-      });
-      return img;
-    } finally {
-      URL.revokeObjectURL(url);
+      var decoder = await import('/vendor/heic-to.js');
+      var converted = await decoder.heicTo({ blob: file, type: 'image/jpeg', quality: 0.92 });
+      return await loadImage(converted);
+    } catch (err) {
+      throw new Error('Не удалось открыть HEIC. Попробуйте сохранить фотографию в JPEG и загрузить снова.');
     }
   }
 

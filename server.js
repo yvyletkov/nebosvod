@@ -187,7 +187,8 @@ function sanitizeName(raw) {
 }
 
 // ── OCR через Polza.AI ──────────────────────────────────────────────────────
-async function runPolzaOcr(imageDataUrl) {
+async function runPolzaOcr(imageDataUrl, selectedModel) {
+  const model = ['google/gemini-2.5-flash-lite', 'openai/gpt-4o-mini', 'qwen/qwen2.5-vl-72b-instruct'].includes(selectedModel) ? selectedModel : OCR_CONFIG.model;
   if (!OCR_CONFIG.apiKey) {
     return { ok: false, fallback: 'client', reason: 'API-ключ Polza.AI не настроен на сервере' };
   }
@@ -202,6 +203,7 @@ async function runPolzaOcr(imageDataUrl) {
     '5. Куда я мечтаю отправиться?',
     '6. Что у меня получается особенно хорошо?',
     '',
+    'Учитывай контекст детских интересов: названия игр, фильмов, персонажей и музыкальных исполнителей. Например, Росомаха — персонаж «Людей Икс». Сопоставляй возможные названия с видимыми буквами, но не добавляй слова и не угадывай, если букв недостаточно.',
     'Распознай рукописный текст максимально бережно и точно. Не придумывай ответы, если поле пустое или нечитаемое — оставь пустую строку "".',
     'Верни СТРОГО валидный JSON-объект без markdown-блоков и лишнего текста:',
     '{"name":"","answers":{"game":"","movie":"","music":"","hobby":"","dream":"","talent":""}}'
@@ -219,7 +221,7 @@ async function runPolzaOcr(imageDataUrl) {
         Authorization: `Bearer ${OCR_CONFIG.apiKey}`
       },
       body: JSON.stringify({
-        model: OCR_CONFIG.model,
+        model: model,
         temperature: 0.1,
         max_tokens: 900,
         messages: [
@@ -235,8 +237,12 @@ async function runPolzaOcr(imageDataUrl) {
     });
 
     if (!resp.ok) {
-      const errText = await resp.text().catch(() => '');
-      return { ok: false, fallback: 'client', reason: `Polza.AI вернул ${resp.status}: ${errText.slice(0, 140)}` };
+      const reason = resp.status === 503 ? 'Polza.AI: провайдер модели временно недоступен. Попробуйте позже.'
+        : resp.status === 429 ? 'Polza.AI: слишком много запросов. Попробуйте позже.'
+        : resp.status === 401 || resp.status === 403 ? 'Polza.AI отклонил API-ключ. Проверьте настройки сервера.'
+        : resp.status === 402 ? 'Polza.AI: недостаточно средств на балансе.'
+        : `Polza.AI вернул ошибку ${resp.status}. Попробуйте позже.`;
+      return { ok: false, fallback: 'client', reason };
     }
 
     const payload = await resp.json();
@@ -250,7 +256,7 @@ async function runPolzaOcr(imageDataUrl) {
     return {
       ok: true,
       provider: 'polza',
-      model: OCR_CONFIG.model,
+      model: model,
       name: sanitizeName(parsed.name),
       answers: sanitizeAnswers(parsed.answers)
     };
@@ -258,7 +264,7 @@ async function runPolzaOcr(imageDataUrl) {
     return {
       ok: false,
       fallback: 'client',
-      reason: err.name === 'AbortError' ? 'Таймаут запроса к Polza.AI' : String(err.message || err)
+      reason: err.name === 'AbortError' ? 'Polza.AI не ответил вовремя. Попробуйте позже.' : 'Не удалось связаться с Polza.AI или обработать ответ. Попробуйте позже.'
     };
   } finally {
     clearTimeout(timer);
@@ -354,7 +360,7 @@ async function handleRequest(req, res) {
       if (!parseDataUrl(body.image, LIMITS.imgBytes)) {
         return sendJson(res, 400, { error: 'Некорректное изображение для распознавания' });
       }
-      return sendJson(res, 200, await runPolzaOcr(body.image));
+      return sendJson(res, 200, await runPolzaOcr(body.image, body.model));
     }
 
     const mApi = /^\/api\/s\/([abcdefghjkmnpqrstuvwxyz23456789]{10})(\/.*)?$/.exec(pathname);

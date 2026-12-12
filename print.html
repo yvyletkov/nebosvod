@@ -122,28 +122,17 @@
   <h1>Шаблоны звёзд «НЕБОСВОД» (A4)</h1>
   <a href="/" class="btn-ghost">На главную</a>
   <a id="pdfBtn" href="/fat-star.pdf" download class="btn-pdf">Скачать PDF</a>
-  <button type="button" class="btn-primary" onclick="printVisible()">Распечатать выбранный вариант</button>
+  <button type="button" class="btn-primary" onclick="printVisible()">Распечатать шаблон</button>
 </div>
 
 <div class="wrap">
-  <div class="tabs" id="tabs">
-    <button type="button" class="tab-btn active" data-variant="2">
-      <strong>Вариант 2: Большая вырезаемая звезда (двусторонняя)</strong>
-      <small>Одна толстая звезда: лицо + 6 вопросов ровно сзади неё — распечатайте с двух сторон и вырежьте ножницами</small>
-    </button>
-    <button type="button" class="tab-btn" data-variant="1">
-      <strong>Вариант 1: Листы А4 с угловыми метками</strong>
-      <small>5 разных форм звёзд + отдельный лист анкеты с чёрными метками для авто-выравнивания</small>
-    </button>
-  </div>
-
   <div class="note" id="variantNote"></div>
   <div id="list"></div>
 </div>
 
 <script>
 var Q = new URLSearchParams(location.search);
-var activeVariant = Number(Q.get('variant')) || 2;
+var activeVariant = 2;
 var manifestData = null;
 
 function printVisible() {
@@ -166,17 +155,10 @@ function renderVariant(v) {
 
   var pdfBtn = document.getElementById('pdfBtn');
   var note = document.getElementById('variantNote');
-  if (v === 2) {
-    pdfBtn.href = '/fat-star.pdf';
-    pdfBtn.download = 'nebosvod-dvustoronnyaya-zvezda.pdf';
-    pdfBtn.textContent = 'Скачать PDF (2 стр., двусторонняя)';
-    note.innerHTML = '<strong>Как работать с Вариантом 2:</strong> включите <strong>двустороннюю печать (переворот по длинному краю)</strong> и масштаб <strong>100%</strong>. Ребёнок раскрашивает звезду и заполняет ответы внутри сзади, <strong>сначала фотографирует обе стороны с 4 чёрными метками</strong> (сайт идеально выровняет и вырежет звезду сам), а <strong>потом вырезает звезду ножницами по пунктиру</strong>!';
-  } else {
-    pdfBtn.href = '/zvezdy.pdf';
-    pdfBtn.download = 'nebosvod-listy-s-metkami.pdf';
-    pdfBtn.textContent = 'Скачать PDF (6 листов с метками)';
-    note.innerHTML = '<strong>Как печатать Вариант 1:</strong> выберите одну из 5 лицевых форм и лист анкеты (масштаб 100%, без обрезки полей). При съёмке 4 чёрных квадрата в кадре автоматически выравнивают перспективу.';
-  }
+  pdfBtn.href = '/fat-star.pdf';
+  pdfBtn.download = 'nebosvod-dvustoronnyaya-zvezda.pdf';
+  pdfBtn.textContent = 'Скачать PDF (2 стр., двусторонняя)';
+  note.innerHTML = '<strong>Как печатать:</strong> включите двустороннюю печать с переворотом по длинному краю и масштаб 100%. Сначала сфотографируйте обе стороны с четырьмя чёрными метками, затем вырежьте звезду по пунктиру.';
 
   var list = document.getElementById('list');
   list.innerHTML = '';

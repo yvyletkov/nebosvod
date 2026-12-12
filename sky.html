@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>НЕБОСВОД</title>
 <link rel="stylesheet" href="/assets/ui.css">
+<link rel="stylesheet" href="/assets/star.css?v=2">
 <style>
   html, body {
     width: 100%;
@@ -561,6 +562,7 @@
     overflow-y: auto;
   }
   .modal-card h3 { margin: 0 0 10px; font-size: 19px; }
+  .qr-box svg { display: block; width: 180px; height: 180px; }
   .qr-box {
     background: #fff;
     padding: 12px;
@@ -659,29 +661,10 @@
 <!-- 3D-поворот выбранной звезды -->
 <div class="stage-overlay" id="stageOverlay">
   <div class="stage-shell" id="stageShell">
-    <div class="mode-switch" id="stageModeSwitch">
-      <button type="button" data-mode="star">★ Вариант: Двусторонняя звезда</button>
-      <button type="button" data-mode="card">Вариант: Карточка</button>
-    </div>
-    <div class="card-scene">
-      <div class="card-flipper" id="cardFlipper">
-        <div class="card-face card-front" id="cardFront">
-          <div class="front-top">
-            <span id="frontTemplateLabel">Звезда</span>
-            <span id="frontOrigBtn" style="text-decoration:underline;cursor:pointer">Оригинал фото</span>
-          </div>
-          <div class="front-star-box">
-            <img id="frontStarImg" alt="Звезда ребёнка">
-          </div>
-          <div>
-            <div class="front-name" id="frontName"></div>
-            <div class="front-hint">Нажмите, чтобы повернуть звезду ↻</div>
-          </div>
-        </div>
-
-        <div class="card-face card-back">
-          <!-- Сияющая звезда-подложка для Варианта 2 -->
-          <svg class="star-back-svg" viewBox="0 0 600 600" preserveAspectRatio="none" aria-hidden="true">
+    <div class="front-top"><span id="frontTemplateLabel">Звезда</span><button type="button" class="btn btn-sm" id="frontOrigBtn">Оригинал фото</button></div>
+    <div class="star-scene"><div class="star-flipper" id="cardFlipper" role="button" tabindex="0" aria-label="Повернуть звезду">
+      <div class="star-face star-front" id="cardFront"><img id="frontStarImg" alt="Звезда ребёнка"></div>
+      <div class="star-face star-back">          <svg class="star-art" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
             <defs>
               <radialGradient id="starBackGrad" cx="50%" cy="45%" r="58%">
                 <stop offset="0%" stop-color="#172554"/>
@@ -694,22 +677,12 @@
                 <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.9"/>
               </linearGradient>
             </defs>
-            <path d="M 300 18 Q 326 18 340 46 L 386 144 Q 396 164 418 168 L 524 184 Q 558 189 564 214 Q 570 239 544 263 L 466 336 Q 450 351 454 373 L 474 478 Q 480 512 458 527 Q 436 542 406 525 L 314 472 Q 300 464 286 472 L 194 525 Q 164 542 142 527 Q 120 512 126 478 L 146 373 Q 150 351 134 336 L 56 263 Q 30 239 36 214 Q 42 189 76 184 L 182 168 Q 204 164 214 144 L 260 46 Q 274 18 300 18 Z"
+            <path d="M 351.16 66.17 L 367.92 89.07 L 383.50 107.65 L 400.53 124.97 L 417.72 139.74 L 437.88 154.40 L 457.23 166.17 L 478.99 177.02 L 501.47 186.11 L 528.42 194.95 L 547.62 204.04 L 562.27 214.92 L 571.21 226.70 L 576.00 241.42 L 575.69 256.23 L 570.22 273.63 L 560.05 292.27 L 543.45 315.27 L 530.59 335.86 L 519.37 357.41 L 510.65 378.31 L 502.95 402.02 L 497.73 424.06 L 494.14 448.08 L 492.44 472.28 L 492.35 500.63 L 489.63 521.72 L 483.81 539.00 L 475.34 551.18 L 462.85 560.26 L 448.67 564.53 L 430.43 564.72 L 409.53 560.79 L 382.54 552.10 L 359.01 546.26 L 335.03 542.24 L 312.46 540.39 L 287.54 540.39 L 264.97 542.24 L 240.99 546.26 L 217.46 552.10 L 190.47 560.79 L 169.57 564.72 L 151.33 564.53 L 137.15 560.26 L 124.66 551.18 L 116.19 539.00 L 110.37 521.72 L 107.65 500.63 L 107.56 472.28 L 105.86 448.08 L 102.27 424.06 L 97.05 402.02 L 89.35 378.31 L 80.63 357.41 L 69.41 335.86 L 56.55 315.27 L 39.95 292.27 L 29.78 273.63 L 24.31 256.23 L 24.00 241.42 L 28.79 226.70 L 37.73 214.92 L 52.38 204.04 L 71.58 194.95 L 98.53 186.11 L 121.01 177.02 L 142.77 166.17 L 162.12 154.40 L 182.28 139.74 L 199.47 124.97 L 216.50 107.65 L 232.08 89.07 L 248.84 66.17 L 263.43 50.71 L 278.27 40.17 L 292.27 35.28 L 307.73 35.28 L 321.73 40.17 L 336.57 50.71 Z"
                   fill="url(#starBackGrad)" stroke="url(#starGoldStroke)" stroke-width="4" stroke-linejoin="round"/>
           </svg>
-          <div class="back-inner">
-            <div class="back-head">
-              <div>
-                <h2 id="backName"></h2>
-                <div class="back-year" id="backYear"></div>
-              </div>
-              <button type="button" class="btn btn-sm" id="flipBackBtn">↺ Лицевая сторона</button>
-            </div>
-            <div class="back-scroll" id="backScroll"></div>
-          </div>
-        </div>
-      </div>
-    </div>
+<div class="star-content"><div class="star-heading"><h3 id="backName"></h3><div id="backYear" class="back-year"></div></div><div class="star-answers" id="backScroll"></div></div></div>
+    </div></div>
+    <div class="star-hint"><span id="frontName"></span> · Нажмите на звезду, чтобы повернуть</div>
 
     <div class="stage-bar">
       <div style="display:flex;gap:8px">
@@ -717,7 +690,6 @@
         <button type="button" class="btn btn-sm" id="nextStarBtn">Следующая →</button>
       </div>
       <div style="display:flex;gap:8px">
-        <button type="button" class="btn btn-primary btn-sm" id="flipMainBtn">↻ Перевернуть звезду</button>
         <button type="button" class="btn btn-sm" id="closeStageBtn">На небо</button>
       </div>
     </div>
@@ -807,20 +779,7 @@
     'auto-cutout': 'Вырезанная звезда'
   };
 
-  // Режим отображения переворота: 'star' (Вариант 2 — звезда с двух сторон) или 'card' (Вариант 1 — карточка)
-  var flipMode = localStorage.getItem('nebosvod_flip_mode') || 'star';
-  function applyFlipMode(mode) {
-    flipMode = mode === 'card' ? 'card' : 'star';
-    localStorage.setItem('nebosvod_flip_mode', flipMode);
-    document.getElementById('stageShell').classList.toggle('star-mode', flipMode === 'star');
-    document.querySelectorAll('.mode-switch button').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.mode === flipMode);
-    });
-  }
-  document.querySelectorAll('.mode-switch button').forEach(function (b) {
-    b.onclick = function () { applyFlipMode(b.dataset.mode); };
-  });
-  applyFlipMode(flipMode);
+
 
   var TRAIL_TYPES = {
     hobby: 'Новое увлечение',
@@ -1064,7 +1023,7 @@
     document.getElementById('frontStarImg').src = star.frontCutoutUrl || star.frontOriginalUrl || '';
     document.getElementById('frontName').textContent = star.name;
 
-    document.getElementById('backName').textContent = star.name;
+    document.getElementById('backName').textContent = star.name.trim().replace(/\s+/, '\n');
     document.getElementById('backYear').textContent = 'Учебный год ' + (star.schoolYear || skyMeta.schoolYear);
 
     var scroll = document.getElementById('backScroll');
@@ -1072,10 +1031,9 @@
     QUESTIONS.forEach(function (q) {
       var val = (star.answers && star.answers[q.key]) ? star.answers[q.key].trim() : '';
       var item = document.createElement('div');
-      item.className = 'qa-item';
+      item.className = 'star-answer';
       item.innerHTML =
-        '<div class="qa-q">' + escapeHtml(q.label) + '</div>' +
-        '<div class="qa-a' + (val ? '' : ' qa-empty') + '">' + (val ? escapeHtml(val) : 'Пока не заполнено') + '</div>';
+        '<b>' + escapeHtml(q.label) + '</b>' + (val ? escapeHtml(val) : '—');
       scroll.appendChild(item);
     });
 
@@ -1101,12 +1059,8 @@
   function toggleFlip() {
     flipper.classList.toggle('flipped');
   }
-  document.getElementById('cardFront').addEventListener('click', function (e) {
-    if (e.target.id === 'frontOrigBtn') return;
-    toggleFlip();
-  });
-  document.getElementById('flipMainBtn').onclick = toggleFlip;
-  document.getElementById('flipBackBtn').onclick = toggleFlip;
+  flipper.addEventListener('click', toggleFlip);
+  flipper.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFlip(); } });
   document.getElementById('closeStageBtn').onclick = function () {
     flipper.classList.remove('flipped');
     setTimeout(function () { stageOverlay.classList.remove('on'); }, 180);
@@ -1136,8 +1090,13 @@
     document.getElementById('shareUrlInput').value = url;
     var qrBox = document.getElementById('qrContainer');
     qrBox.innerHTML = '';
-    if (window.QRCode) {
-      new QRCode(qrBox, { text: url, width: 180, height: 180, colorDark: '#030714', colorLight: '#ffffff' });
+    if (typeof qrcode === 'function') {
+      var qr = qrcode(0, 'M');
+      qr.addData(url);
+      qr.make();
+      qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 20, scalable: true, title: 'QR-код ссылки на небосвод' });
+    } else {
+      qrBox.textContent = 'Не удалось создать QR-код. Воспользуйтесь ссылкой ниже.';
     }
     shareModal.classList.add('on');
   };
