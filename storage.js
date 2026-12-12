@@ -40,7 +40,8 @@ function formatPublicStar(skyId, m, exts) {
     ocrMeta: m.ocrMeta || null,
     frontCutoutUrl: exts.cut ? `${base}/front-cutout.${exts.cut}?v=${v}` : null,
     frontOriginalUrl: exts.front ? `${base}/front-original.${exts.front}?v=${v}` : null,
-    backOriginalUrl: exts.back ? `${base}/back-original.${exts.back}?v=${v}` : null
+    backOriginalUrl: exts.back ? `${base}/back-original.${exts.back}?v=${v}` : null,
+    backCutoutUrl: m.ocrMeta?.backCutoutExt ? `${base}/back-cutout.${m.ocrMeta.backCutoutExt}?v=${v}` : null
   };
 }
 
@@ -106,7 +107,16 @@ function createLocalStore(opts) {
       const cur = readJson(p);
       if (!cur) return null;
       const next = Object.assign({}, cur, patch);
+      if (cur.ocrMeta?.backCutoutExt && patch.ocrMeta) next.ocrMeta = { ...patch.ocrMeta, backCutoutExt: cur.ocrMeta.backCutoutExt };
+      if (imgs.backOriginal && parseDataUrl(imgs.backOriginal, imgBytes) && cur.ocrMeta?.backCutoutExt) {
+        next.ocrMeta = { ...next.ocrMeta, provider: 'photo' };
+        delete next.ocrMeta.backCutoutExt;
+      }
       writeJson(p, next);
+      if (cur.ocrMeta?.backCutoutExt && !next.ocrMeta?.backCutoutExt) {
+        const old = path.join(stDir, `back-cutout.${cur.ocrMeta.backCutoutExt}`);
+        if (fs.existsSync(old)) fs.unlinkSync(old);
+      }
       return next;
     },
     async deleteSky(skyId) {
@@ -138,13 +148,16 @@ function createLocalStore(opts) {
       const cut = parseDataUrl(imgs.frontCutout, imgBytes);
       const front = parseDataUrl(imgs.frontOriginal, imgBytes);
       const back = parseDataUrl(imgs.backOriginal, imgBytes);
-      if (!cut || !front || !back) return null;
+      const backCut = imgs.backCutout ? parseDataUrl(imgs.backCutout, imgBytes) : null;
+      if (!cut || !front || !back || (imgs.backCutout && !backCut)) return null;
+      if (backCut) starMeta.ocrMeta = { provider: 'photo', model: '', backCutoutExt: backCut.ext };
 
       const stDir = path.join(skiesDir, skyId, 'stars', starMeta.id);
       fs.mkdirSync(stDir, { recursive: true });
       saveImg(stDir, 'front-cutout', cut);
       saveImg(stDir, 'front-original', front);
       saveImg(stDir, 'back-original', back);
+      if (backCut) saveImg(stDir, 'back-cutout', backCut);
       writeJson(path.join(stDir, 'meta.json'), starMeta);
       return formatPublicStar(skyId, starMeta, { cut: cut.ext, front: front.ext, back: back.ext });
     },
@@ -167,7 +180,16 @@ function createLocalStore(opts) {
         if (parsed) saveImg(stDir, 'back-original', parsed);
       }
       const next = Object.assign({}, cur, patch);
+      if (cur.ocrMeta?.backCutoutExt && patch.ocrMeta) next.ocrMeta = { ...patch.ocrMeta, backCutoutExt: cur.ocrMeta.backCutoutExt };
+      if (imgs.backOriginal && parseDataUrl(imgs.backOriginal, imgBytes) && cur.ocrMeta?.backCutoutExt) {
+        next.ocrMeta = { ...next.ocrMeta, provider: 'photo' };
+        delete next.ocrMeta.backCutoutExt;
+      }
       writeJson(p, next);
+      if (cur.ocrMeta?.backCutoutExt && !next.ocrMeta?.backCutoutExt) {
+        const old = path.join(stDir, `back-cutout.${cur.ocrMeta.backCutoutExt}`);
+        if (fs.existsSync(old)) fs.unlinkSync(old);
+      }
       return formatPublicStar(skyId, next, {
         cut: findExt(stDir, 'front-cutout'),
         front: findExt(stDir, 'front-original'),
@@ -344,9 +366,9 @@ function createSupabaseStore(opts) {
       return rows && rows[0] ? rowToSky(rows[0]) : null;
     },
     async deleteSky(skyId) {
-      const stars = await pg(`stars?sky_id=eq.${encodeURIComponent(skyId)}&select=front_cutout_path,front_original_path,back_original_path`);
+      const stars = await pg(`stars?sky_id=eq.${encodeURIComponent(skyId)}&select=id,front_cutout_path,front_original_path,back_original_path,ocr_meta`);
       const paths = [];
-      (stars || []).forEach((s) => paths.push(s.front_cutout_path, s.front_original_path, s.back_original_path));
+      (stars || []).forEach((s) => { paths.push(s.front_cutout_path, s.front_original_path, s.back_original_path); if (s.ocr_meta?.backCutoutExt) paths.push(`${skyId}/${s.id}/back-cutout.${s.ocr_meta.backCutoutExt}`); });
       await removeObjs(paths);
       await pg(`skies?id=eq.${encodeURIComponent(skyId)}`, { method: 'DELETE' });
     },
@@ -369,18 +391,27 @@ function createSupabaseStore(opts) {
       const cut = parseDataUrl(imgs.frontCutout, imgBytes);
       const front = parseDataUrl(imgs.frontOriginal, imgBytes);
       const back = parseDataUrl(imgs.backOriginal, imgBytes);
-      if (!cut || !front || !back) return null;
+      const backCut = imgs.backCutout ? parseDataUrl(imgs.backCutout, imgBytes) : null;
+      if (!cut || !front || !back || (imgs.backCutout && !backCut)) return null;
+      if (backCut) starMeta.ocrMeta = { provider: 'photo', model: '', backCutoutExt: backCut.ext };
 
       const prefix = `${skyId}/${starMeta.id}`;
       const cutPath = `${prefix}/front-cutout.${cut.ext}`;
       const frontPath = `${prefix}/front-original.${front.ext}`;
       const backPath = `${prefix}/back-original.${back.ext}`;
+      const backCutPath = backCut ? `${prefix}/back-cutout.${backCut.ext}` : null;
 
-      await Promise.all([
+      const uploads = await Promise.allSettled([
         uploadObj(cutPath, cut),
         uploadObj(frontPath, front),
-        uploadObj(backPath, back)
+        uploadObj(backPath, back),
+        ...(backCut ? [uploadObj(backCutPath, backCut)] : [])
       ]);
+      const failedUpload = uploads.find((result) => result.status === 'rejected');
+      if (failedUpload) {
+        await removeObjs([cutPath, frontPath, backPath, backCutPath]);
+        throw failedUpload.reason;
+      }
 
       try {
         await pg('stars', {
@@ -403,7 +434,7 @@ function createSupabaseStore(opts) {
           }
         });
       } catch (err) {
-        await removeObjs([cutPath, frontPath, backPath]);
+        await removeObjs([cutPath, frontPath, backPath, backCutPath]);
         throw err;
       }
 
@@ -419,7 +450,7 @@ function createSupabaseStore(opts) {
       if ('archived' in patch) body.archived = patch.archived;
       if ('schoolYear' in patch) body.school_year = patch.schoolYear;
       if ('trail' in patch) body.trail = patch.trail;
-      if ('ocrMeta' in patch) body.ocr_meta = patch.ocrMeta;
+      if ('ocrMeta' in patch) body.ocr_meta = cur.ocrMeta?.backCutoutExt ? { ...patch.ocrMeta, backCutoutExt: cur.ocrMeta.backCutoutExt } : patch.ocrMeta;
       if ('updated' in patch) body.updated = patch.updated;
 
       const prefix = `${skyId}/${starId}`;
@@ -442,6 +473,10 @@ function createSupabaseStore(opts) {
         if (parsed) {
           body.back_original_path = `${prefix}/back-original.${parsed.ext}`;
           await uploadObj(body.back_original_path, parsed);
+          if (cur.ocrMeta?.backCutoutExt) {
+            body.ocr_meta = { ...(body.ocr_meta || cur.ocrMeta), provider: 'photo' };
+            delete body.ocr_meta.backCutoutExt;
+          }
         }
       }
 
@@ -452,6 +487,7 @@ function createSupabaseStore(opts) {
       });
       const updated = rows && rows[0];
       if (!updated) return null;
+      if (cur.ocrMeta?.backCutoutExt && body.ocr_meta && !body.ocr_meta.backCutoutExt) await removeObjs([`${prefix}/back-cutout.${cur.ocrMeta.backCutoutExt}`]);
       const raw = rowToRawStar(updated);
       return formatPublicStar(skyId, raw, {
         cut: extFromPath(updated.front_cutout_path),
@@ -463,7 +499,7 @@ function createSupabaseStore(opts) {
       const cur = await this.getStar(skyId, starId);
       await pg(`stars?id=eq.${encodeURIComponent(starId)}&sky_id=eq.${encodeURIComponent(skyId)}`, { method: 'DELETE' });
       if (cur && cur._paths) {
-        await removeObjs([cur._paths.cut, cur._paths.front, cur._paths.back]);
+        await removeObjs([cur._paths.cut, cur._paths.front, cur._paths.back, cur.ocrMeta?.backCutoutExt ? `${skyId}/${starId}/back-cutout.${cur.ocrMeta.backCutoutExt}` : null]);
       }
     },
     async archiveYear(skyId, archiveLabel, nextYear) {

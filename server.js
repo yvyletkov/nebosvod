@@ -373,7 +373,7 @@ async function handleRequest(req, res) {
     const skyMeta = await store.getSky(skyId);
     if (!skyMeta) return sendJson(res, 404, { error: 'Небосвод не найден' });
 
-    const mImg = /^\/stars\/([a-z0-9_-]{4,32})\/img\/(front-cutout|front-original|back-original)\.(png|jpg|webp)$/.exec(subPath);
+    const mImg = /^\/stars\/([a-z0-9_-]{4,32})\/img\/(front-cutout|front-original|back-original|back-cutout)\.(png|jpg|webp)$/.exec(subPath);
     if (method === 'GET' && mImg) {
       const img = await store.getStarImage(skyId, mImg[1], mImg[2], mImg[3]);
       if (!img) { res.writeHead(404); return res.end('Not found'); }
@@ -488,7 +488,8 @@ async function handleRequest(req, res) {
       const created = await store.createStar(skyId, starMeta, {
         frontCutout: body.frontCutout,
         frontOriginal: body.frontOriginal,
-        backOriginal: body.backOriginal
+        backOriginal: body.backOriginal,
+        backCutout: body.backCutout
       });
       if (!created) return sendJson(res, 400, { error: 'Не удалось сохранить изображения (ожидаются PNG/JPEG до 6 МБ)' });
       return sendJson(res, 201, { star: created });

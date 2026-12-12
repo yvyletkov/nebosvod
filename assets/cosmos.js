@@ -156,6 +156,28 @@
     var bgStars = new THREE.Points(bgGeo, bgMat);
     scene.add(bgStars);
 
+    // Рассеянный звёздный пояс добавляет глубину, не закрывая детские работы.
+    var beltCount = 1300;
+    var beltPos = new Float32Array(beltCount * 3);
+    var beltCol = new Float32Array(beltCount * 3);
+    for (var bi = 0; bi < beltCount; bi++) {
+      var angle = Math.random() * Math.PI * 2;
+      var radius = 48 + Math.random() * 62;
+      var height = (Math.random() + Math.random() + Math.random() - 1.5) * 13;
+      beltPos[bi * 3] = Math.cos(angle) * radius;
+      beltPos[bi * 3 + 1] = height + Math.sin(angle) * radius * 0.28;
+      beltPos[bi * 3 + 2] = Math.sin(angle) * radius - 45;
+      var tint = bgPalette[bi % bgPalette.length];
+      beltCol[bi * 3] = tint.r; beltCol[bi * 3 + 1] = tint.g; beltCol[bi * 3 + 2] = tint.b;
+    }
+    var beltGeo = new THREE.BufferGeometry();
+    beltGeo.setAttribute('position', new THREE.BufferAttribute(beltPos, 3));
+    beltGeo.setAttribute('color', new THREE.BufferAttribute(beltCol, 3));
+    var beltMat = new THREE.PointsMaterial({ size: 0.8, map: bgTex, vertexColors: true, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending });
+    var belt = new THREE.Points(beltGeo, beltMat);
+    scene.add(belt);
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
     // ── Падающая звезда (лёгкий живой эффект) ───────────────────────────────
     var shootGeo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(0, 0, 0),
@@ -400,23 +422,33 @@
       rebuildConstellationLines();
     }
 
-    function flyToStar(starId) {
+    function flyToStar(starId, onComplete) {
       var node = starNodes.get(starId);
-      if (!node) return;
-      var target = node.basePos.clone();
+      if (!node) return false;
+      if (reducedMotion.matches) { if (onComplete) onComplete(); return true; }
+      var target = node.group.position.clone();
       var offset = new THREE.Vector3(0, 0.4, 11.5);
       var destPos = target.clone().add(offset);
       flyAnim = {
         startAt: performance.now(),
-        dur: 850,
+        dur: 1050,
+        onComplete: onComplete,
         fromPos: camera.position.clone(),
         toPos: destPos,
         fromTarget: controls.target.clone(),
         toTarget: target
       };
+      return true;
     }
 
     function resetCamera() {
+      if (reducedMotion.matches) {
+        flyAnim = null;
+        camera.position.set(0, 1.5, 36);
+        controls.target.set(0, 0, 0);
+        controls.update();
+        return;
+      }
       flyAnim = {
         startAt: performance.now(),
         dur: 800,
@@ -478,10 +510,12 @@
 
     function animate() {
       rafId = requestAnimationFrame(animate);
-      var t = clock.getElapsedTime();
+      var elapsed = clock.getElapsedTime();
+      var t = reducedMotion.matches ? 0 : elapsed;
 
       // Лёгкое вращение фона космоса и мерцание
       bgStars.rotation.y = t * 0.008;
+      belt.rotation.y = -t * 0.003;
       bgMat.opacity = 0.84 + Math.sin(t * 1.4) * 0.08;
 
       // Падающая звезда раз в ~7-11 секунд
@@ -504,12 +538,13 @@
       }
 
       // Плавный полёт камеры
+      var completedFly = null;
       if (flyAnim) {
         var u = Math.min(1, (performance.now() - flyAnim.startAt) / flyAnim.dur);
         var ease = 1 - Math.pow(1 - u, 3);
         camera.position.lerpVectors(flyAnim.fromPos, flyAnim.toPos, ease);
         controls.target.lerpVectors(flyAnim.fromTarget, flyAnim.toTarget, ease);
-        if (u >= 1) flyAnim = null;
+        if (u >= 1) { completedFly = flyAnim.onComplete; flyAnim = null; }
       }
 
       // Парение детских звёзд и поворот к камере
@@ -531,6 +566,7 @@
 
       controls.update();
       renderer.render(scene, camera);
+      if (completedFly) completedFly();
     }
     animate();
 
@@ -545,6 +581,8 @@
         clearGroup(starsGroup);
         clearGroup(linesGroup);
         clearGroup(nebulaGroup);
+        beltGeo.dispose();
+        beltMat.dispose();
         bgGeo.dispose();
         bgMat.dispose();
         bgTex.dispose();

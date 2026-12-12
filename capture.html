@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>НЕБОСВОД — Добавить свою звезду</title>
 <link rel="stylesheet" href="/assets/ui.css">
-<link rel="stylesheet" href="/assets/star.css?v=2">
+<link rel="stylesheet" href="/assets/star.css?v=3">
 <style>
   body {
     min-height: 100vh;
@@ -32,7 +32,7 @@
 
   .stepper {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
     margin-bottom: 20px;
   }
@@ -271,9 +271,8 @@
 
   <div class="stepper" id="stepper">
     <div class="step-pill active" data-step="1">1. Лицо звезды</div>
-    <div class="step-pill" data-step="2">2. Оборот (анкета)</div>
-    <div class="step-pill" data-step="3">3. Проверка OCR</div>
-    <div class="step-pill" data-step="4">4. На небосвод</div>
+    <div class="step-pill" data-step="2">2. Оборот звезды</div>
+    <div class="step-pill" data-step="3">3. На небосвод</div>
   </div>
 
   <!-- ШАГ 1: ЛИЦЕВАЯ СТОРОНА -->
@@ -311,7 +310,7 @@
           <label><span>Поворот</span><span id="valRot">0°</span></label>
           <input type="range" id="adjRot" min="-180" max="180" step="1" value="0">
         </div>
-        <div class="slider-item"><label for="adjBrightness">Яркость <span id="valBrightness">100%</span></label><input type="range" id="adjBrightness" min="50" max="200" value="100"></div>
+        <div class="slider-item"><label for="adjBrightness">Яркость <span id="valBrightness">200%</span></label><input type="range" id="adjBrightness" min="50" max="200" value="200"></div>
         <div class="slider-item"><label for="adjContrast">Контрастность <span id="valContrast">100%</span></label><input type="range" id="adjContrast" min="50" max="200" value="100"></div>
         <div class="slider-item" style="display:flex;align-items:flex-end">
           <button type="button" class="btn btn-sm" id="resetCropBtn" style="width:100%">Сбросить правки</button>
@@ -329,7 +328,7 @@
   <!-- ШАГ 2: ОБРАТНАЯ СТОРОНА -->
   <section class="glass-panel panel screen" id="step2">
     <h2>Шаг 2. Обратная сторона звезды</h2>
-    <p class="lead">Сфотографируйте обратную сторону с рукописными ответами на 6 вопросов. Для лучшего распознавания старайтесь держать лист ровно и при хорошем свете.</p>
+    <p class="lead">Сфотографируйте обратную сторону звезды так, чтобы все четыре метки были видны. При необходимости подстройте изображение.</p>
 
     <div class="upload-actions">
       <button type="button" class="btn btn-primary big-btn" onclick="document.getElementById('backCam').click()">📷 Сфотографировать оборот</button>
@@ -346,109 +345,53 @@
           <button type="button" class="btn btn-sm" id="rotateBackBtn">↻ Повернуть на 90°</button>
         </div>
       </div>
+      <div class="crop-controls">
+        <div class="slider-item">
+          <label><span>Сдвиг по горизонтали</span><span id="backValDx">0</span></label>
+          <input type="range" id="backAdjDx" min="-0.35" max="0.35" step="0.01" value="0">
+        </div>
+        <div class="slider-item">
+          <label><span>Сдвиг по вертикали</span><span id="backValDy">0</span></label>
+          <input type="range" id="backAdjDy" min="-0.35" max="0.35" step="0.01" value="0">
+        </div>
+        <div class="slider-item">
+          <label><span>Масштаб</span><span id="backValScale">1.00</span></label>
+          <input type="range" id="backAdjScale" min="0.55" max="1.8" step="0.02" value="1">
+        </div>
+        <div class="slider-item">
+          <label><span>Поворот</span><span id="backValRot">0°</span></label>
+          <input type="range" id="backAdjRot" min="-180" max="180" step="1" value="0">
+        </div>
+        <div class="slider-item"><label for="backAdjBrightness">Яркость <span id="backValBrightness">200%</span></label><input type="range" id="backAdjBrightness" min="50" max="200" value="200"></div>
+        <div class="slider-item"><label for="backAdjContrast">Контрастность <span id="backValContrast">100%</span></label><input type="range" id="backAdjContrast" min="50" max="200" value="100"></div>
+        <div class="slider-item" style="display:flex;align-items:flex-end">
+          <button type="button" class="btn btn-sm" id="backResetCropBtn" style="width:100%">Сбросить правки</button>
+        </div>
+      </div>
     </div>
 
     <div class="err" id="step2Err"></div>
     <div class="foot-nav">
       <button type="button" class="btn" id="backTo1Btn">← Назад</button>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn" id="skipOcrBtn" style="display:none">Заполнить вручную без OCR</button>
-        <button type="button" class="btn btn-primary ocr-model-btn" data-model="google/gemini-2.5-flash-lite" disabled>Распознать текст (модель 1)</button>
-        <button type="button" class="btn btn-primary ocr-model-btn" data-model="openai/gpt-4o-mini" disabled>Распознать текст (модель 2)</button>
-        <button type="button" class="btn btn-primary ocr-model-btn" data-model="qwen/qwen2.5-vl-72b-instruct" disabled>Распознать текст (модель 3)</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ШАГ 3: РАСПОЗНАВАНИЕ И РЕДАКТИРОВАНИЕ -->
-  <section class="glass-panel panel screen" id="step3">
-    <h2>Шаг 3. Проверка распознанного текста</h2>
-    <p class="lead">Проверьте и исправьте ответы. Можно попробовать другую модель: распознанные ею поля заменят текущие, а пустые останутся без изменений.</p>
-
-    <div class="ocr-banner">
-      <span id="ocrStatusText">Готово к проверке</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-sm ocr-model-btn" data-model="google/gemini-2.5-flash-lite">Распознать текст (модель 1)</button>
-        <button type="button" class="btn btn-sm ocr-model-btn" data-model="openai/gpt-4o-mini">Распознать текст (модель 2)</button>
-        <button type="button" class="btn btn-sm ocr-model-btn" data-model="qwen/qwen2.5-vl-72b-instruct">Распознать текст (модель 3)</button>
-      </div>
-    </div>
-
-    <div class="ocr-grid">
-      <div class="ocr-photo-box" id="ocrPhotoBox">
-        <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Фото обратной стороны (нажмите, чтобы приблизить):</div>
-        <img id="ocrSideImg" alt="Оригинал обратной стороны">
-      </div>
-
-      <div>
-        <div class="field">
-          <label for="ansName">Имя (и фамилия) ребёнка *</label>
-          <input class="input" id="ansName" placeholder="Например: Аня Соколова" maxlength="80" required>
-        </div>
-        <div class="field">
-          <label for="ansGame">1. Какая моя любимая игра?</label>
-          <textarea class="textarea" id="ansGame" rows="2"></textarea>
-        </div>
-        <div class="field">
-          <label for="ansMovie">2. Какой мой любимый фильм или мультфильм?</label>
-          <textarea class="textarea" id="ansMovie" rows="2"></textarea>
-        </div>
-        <div class="field">
-          <label for="ansMusic">3. Какую музыку я люблю слушать?</label>
-          <textarea class="textarea" id="ansMusic" rows="2"></textarea>
-        </div>
-        <div class="field">
-          <label for="ansHobby">4. Чем я люблю заниматься в свободное время?</label>
-          <textarea class="textarea" id="ansHobby" rows="2"></textarea>
-        </div>
-        <div class="field">
-          <label for="ansDream">5. Куда я мечтаю отправиться?</label>
-          <textarea class="textarea" id="ansDream" rows="2"></textarea>
-        </div>
-        <div class="field">
-          <label for="ansTalent">6. Что у меня получается особенно хорошо?</label>
-          <textarea class="textarea" id="ansTalent" rows="2"></textarea>
-        </div>
-      </div>
-    </div>
-
-    <div class="err" id="step3Err"></div>
-    <div class="foot-nav">
-      <button type="button" class="btn" id="backTo2Btn">← Назад</button>
-      <button type="button" class="btn btn-primary" id="confirmAnswersBtn">Подтвердить ответы →</button>
+      <button type="button" class="btn btn-primary" id="previewBtn" disabled>Далее: проверить звезду →</button>
     </div>
   </section>
 
   <!-- ШАГ 4: СОЗДАНИЕ ЦИФРОВОЙ ЗВЕЗДЫ -->
   <section class="glass-panel panel screen" id="step4">
-    <h2>Шаг 4. Ваша двусторонняя звезда готова</h2>
+    <h2>Шаг 3. Ваша двусторонняя звезда готова</h2>
     <p class="lead">Проверьте обе стороны, затем отправьте звезду на небосвод класса.</p>
 
     <div class="star-scene"><div class="star-flipper" id="miniFlipper" role="button" tabindex="0" aria-label="Повернуть звезду">
       <div class="star-face star-front"><img id="previewFinalStar" alt="Ваша звезда"></div>
-      <div class="star-face star-back">          <svg class="star-art" viewBox="0 0 600 600" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-            <defs>
-              <radialGradient id="starBackGrad" cx="50%" cy="45%" r="58%">
-                <stop offset="0%" stop-color="#172554"/>
-                <stop offset="65%" stop-color="#0b1330"/>
-                <stop offset="100%" stop-color="#050919"/>
-              </radialGradient>
-              <linearGradient id="starGoldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#fcd34d" stop-opacity="0.9"/>
-                <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.8"/>
-                <stop offset="100%" stop-color="#c4b5fd" stop-opacity="0.9"/>
-              </linearGradient>
-            </defs>
-            <path d="M 351.16 66.17 L 367.92 89.07 L 383.50 107.65 L 400.53 124.97 L 417.72 139.74 L 437.88 154.40 L 457.23 166.17 L 478.99 177.02 L 501.47 186.11 L 528.42 194.95 L 547.62 204.04 L 562.27 214.92 L 571.21 226.70 L 576.00 241.42 L 575.69 256.23 L 570.22 273.63 L 560.05 292.27 L 543.45 315.27 L 530.59 335.86 L 519.37 357.41 L 510.65 378.31 L 502.95 402.02 L 497.73 424.06 L 494.14 448.08 L 492.44 472.28 L 492.35 500.63 L 489.63 521.72 L 483.81 539.00 L 475.34 551.18 L 462.85 560.26 L 448.67 564.53 L 430.43 564.72 L 409.53 560.79 L 382.54 552.10 L 359.01 546.26 L 335.03 542.24 L 312.46 540.39 L 287.54 540.39 L 264.97 542.24 L 240.99 546.26 L 217.46 552.10 L 190.47 560.79 L 169.57 564.72 L 151.33 564.53 L 137.15 560.26 L 124.66 551.18 L 116.19 539.00 L 110.37 521.72 L 107.65 500.63 L 107.56 472.28 L 105.86 448.08 L 102.27 424.06 L 97.05 402.02 L 89.35 378.31 L 80.63 357.41 L 69.41 335.86 L 56.55 315.27 L 39.95 292.27 L 29.78 273.63 L 24.31 256.23 L 24.00 241.42 L 28.79 226.70 L 37.73 214.92 L 52.38 204.04 L 71.58 194.95 L 98.53 186.11 L 121.01 177.02 L 142.77 166.17 L 162.12 154.40 L 182.28 139.74 L 199.47 124.97 L 216.50 107.65 L 232.08 89.07 L 248.84 66.17 L 263.43 50.71 L 278.27 40.17 L 292.27 35.28 L 307.73 35.28 L 321.73 40.17 L 336.57 50.71 Z"
-                  fill="url(#starBackGrad)" stroke="url(#starGoldStroke)" stroke-width="4" stroke-linejoin="round"/>
-          </svg>
-<div class="star-content"><div class="star-heading"><h3 id="previewBackName"></h3><div id="previewBackYear" class="back-year"></div></div><div class="star-answers" id="previewAnswersList"></div></div></div>
+      <div class="star-face star-back star-photo-back"><img id="previewBackStar" alt="Обратная сторона звезды"></div>
     </div></div>
     <p class="star-hint">Нажмите на звезду, чтобы повернуть её</p>
 
+    <div class="field"><label for="photoName">Имя или подпись звезды (необязательно)</label><input class="input" id="photoName" maxlength="80" placeholder="Например: Аня"></div>
     <div class="err" id="step4Err"></div>
     <div class="foot-nav">
-      <button type="button" class="btn" id="backTo3Btn">← Вернуться к ответам</button>
+      <button type="button" class="btn" id="backTo3Btn">← Вернуться к обороту</button>
       <button type="button" class="btn btn-primary" id="publishBtn">✦ Отправить звезду на небосвод</button>
     </div>
   </section>
@@ -457,7 +400,7 @@
   <section class="glass-panel panel screen" id="stepDone" style="text-align:center;padding:36px 22px">
     <div style="font-size:52px;margin-bottom:8px">✦</div>
     <h2>Звезда зажглась на небосводе!</h2>
-    <p class="lead" style="max-width:460px;margin:0 auto 22px">Оригинальные фотографии обеих сторон и подтверждённая цифровая карточка сохранены в закрытом классе.</p>
+    <p class="lead" style="max-width:460px;margin:0 auto 22px">Обе стороны вашей звезды сохранены в классе.</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <a class="btn btn-primary" id="goSkyBtn" href="/">Открыть небосвод класса</a>
       <button type="button" class="btn" id="addAnotherBtn">+ Добавить ещё одну звезду</button>
@@ -484,11 +427,12 @@
     frontDetected: false,
     detectedTemplateId: '',
     templateId: 'fat-star-front',
-    adjust: { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 100, contrast: 100 },
+    adjust: { mode: 'sheet', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 200, contrast: 100 },
     backOriginal: '',
     backForOcr: '',
     backDetected: false,
     backRotation: 0,
+    backAdjust: { dx: 0, dy: 0, scale: 1, rot: 0, brightness: 200, contrast: 100 },
     ocrMeta: { provider: 'manual', model: '' },
     name: '',
     answers: { game: '', movie: '', music: '', hobby: '', dream: '', talent: '' }
@@ -508,7 +452,7 @@
   }
   async function saveDraft() {
     try {
-      syncAnswersFromInputs();
+      state.name = document.getElementById('photoName').value.trim();
       var db = await openDb();
       var tx = db.transaction('drafts', 'readwrite');
       tx.objectStore('drafts').put({
@@ -560,7 +504,6 @@
     if (!mr.ok) { location.href = '/'; return; }
     var meta = await mr.json();
     document.getElementById('skyLabel').textContent = meta.name + ' • ' + meta.schoolYear;
-    document.getElementById('previewBackYear').textContent = 'Учебный год ' + meta.schoolYear;
     manifest = await manr.json();
     manifest.templates = manifest.templates.filter(function (t) { return t.variant === 2; });
 
@@ -569,24 +512,26 @@
       document.getElementById('restoreDraftBtn').onclick = async function () {
         document.getElementById('draftBar').classList.remove('on');
         state = Object.assign(state, draft.state);
+        document.getElementById('photoName').value = state.name || '';
         state.templateId = 'fat-star-front';
-        state.adjust = Object.assign({ dx: 0, dy: 0, scale: 1, rot: 0, brightness: 100, contrast: 100 }, state.adjust, { mode: state.frontDetected ? 'sheet' : 'manual' });
+        state.adjust = Object.assign({ dx: 0, dy: 0, scale: 1, rot: 0, brightness: 200, contrast: 100 }, state.adjust, { mode: state.frontDetected ? 'sheet' : 'manual' });
         if (state.frontOriginal) {
           var img = await dataUrlToCanvas(state.frontOriginal);
           var rect = NebosvodCapture.rectifySheet(img, manifest, 'front');
           frontWorkCanvas = rect.canvas;
+          state.frontDetected = rect.detected;
+          state.adjust.mode = rect.detected ? 'sheet' : 'manual';
           showFrontControls();
         }
         if (state.backOriginal) {
           var bImg = await dataUrlToCanvas(state.backOriginal);
           var bRect = NebosvodCapture.rectifySheet(bImg, manifest, 'back');
           backBaseCanvas = bRect.canvas;
+          state.backDetected = bRect.detected;
           renderBackPreview();
         }
-        document.getElementById('ocrSideImg').src = state.backForOcr || state.backOriginal || '';
-        applyAnswersToInputs();
-        var targetStep = Math.min(4, draft.step || 1);
-        if (targetStep === 4 && state.frontCutout) renderFinalPreview();
+        var targetStep = draft.step >= 3 && state.frontCutout && state.backForOcr ? 3 : (state.frontCutout ? 2 : 1);
+        if (targetStep === 3) renderFinalPreview();
         goStep(targetStep);
       };
       document.getElementById('discardDraftBtn').onclick = function () {
@@ -599,7 +544,7 @@
   function goStep(n) {
     currentStep = n;
     document.querySelectorAll('.screen').forEach(function (el) { el.classList.remove('on'); });
-    var map = { 1: 'step1', 2: 'step2', 3: 'step3', 4: 'step4', 5: 'stepDone' };
+    var map = { 1: 'step1', 2: 'step2', 3: 'step4', 4: 'stepDone' };
     document.getElementById(map[n]).classList.add('on');
     document.querySelectorAll('.step-pill').forEach(function (pill) {
       var s = Number(pill.dataset.step);
@@ -622,7 +567,7 @@
       state.frontDetected = rect.detected;
       state.detectedTemplateId = 'fat-star-front';
       state.templateId = 'fat-star-front';
-      state.adjust = { mode: rect.detected ? 'sheet' : 'manual', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 100, contrast: 100 };
+      state.adjust = { mode: rect.detected ? 'sheet' : 'manual', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 200, contrast: 100 };
       showFrontControls();
       saveDraft();
     } catch (ex) {
@@ -645,6 +590,14 @@
     redrawCutout();
   }
 
+  function adjustLight(canvas, adjust) {
+    var ctx = canvas.getContext('2d');
+    var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    var brightness = (adjust.brightness || 100) / 100, contrast = (adjust.contrast || 100) / 100;
+    for (var i = 0; i < pixels.data.length; i += 4) for (var c = 0; c < 3; c++) pixels.data[i + c] = (pixels.data[i + c] * brightness - 128) * contrast + 128;
+    ctx.putImageData(pixels, 0, 0);
+  }
+
   function redrawCutout() {
     if (!frontWorkCanvas) return;
     document.getElementById('valDx').textContent = Number(state.adjust.dx).toFixed(2);
@@ -656,11 +609,7 @@
 
     var tpl = manifest.templates.find(function (t) { return t.id === state.templateId; }) || null;
     var cutCanvas = NebosvodCapture.renderStarCutout(frontWorkCanvas, tpl, state.adjust);
-    var ctx = cutCanvas.getContext('2d');
-    var pixels = ctx.getImageData(0, 0, cutCanvas.width, cutCanvas.height);
-    var brightness = (state.adjust.brightness || 100) / 100, contrast = (state.adjust.contrast || 100) / 100;
-    for (var i = 0; i < pixels.data.length; i += 4) for (var c = 0; c < 3; c++) pixels.data[i + c] = (pixels.data[i + c] * brightness - 128) * contrast + 128;
-    ctx.putImageData(pixels, 0, 0);
+    adjustLight(cutCanvas, state.adjust);
     state.frontCutout = NebosvodCapture.canvasToCutoutDataUrl(cutCanvas);
     document.getElementById('frontCutoutPreview').src = state.frontCutout;
   }
@@ -683,7 +632,7 @@
 
   document.getElementById('resetCropBtn').onclick = function () {
     state.templateId = 'fat-star-front';
-    state.adjust = { mode: state.frontDetected ? 'sheet' : 'manual', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 100, contrast: 100 };
+    state.adjust = { mode: state.frontDetected ? 'sheet' : 'manual', dx: 0, dy: 0, scale: 1, rot: 0, brightness: 200, contrast: 100 };
     showFrontControls();
     saveDraft();
   };
@@ -702,6 +651,7 @@
       backBaseCanvas = rect.canvas;
       state.backDetected = rect.detected;
       state.backRotation = 0;
+      state.backAdjust = { dx: 0, dy: 0, scale: 1, rot: 0, brightness: 200, contrast: 100 };
       renderBackPreview();
       saveDraft();
     } catch (ex) {
@@ -712,21 +662,44 @@
   function renderBackPreview() {
     if (!backBaseCanvas) return;
     document.getElementById('backPreviewWrap').style.display = 'block';
-    document.querySelectorAll('.ocr-model-btn').forEach(function (btn) { btn.disabled = false; });
-    document.getElementById('skipOcrBtn').style.display = '';
+    document.getElementById('previewBtn').disabled = false;
 
     var tag = document.getElementById('backDetectTag');
     tag.className = state.backDetected ? 'status-tag' : 'status-tag warn';
     tag.textContent = state.backDetected
       ? 'Анкета выровнена по 4 угловым меткам ✓'
-      : 'Метки не найдены — проверьте ориентацию фото перед распознаванием';
+      : 'Метки не найдены — подстройте изображение или переснимите фото';
 
     var tpl = manifest.templates.find(function (t) { return t.id === 'fat-star-back'; });
-    var ocrCanvas = NebosvodCapture.renderStarCutout(backBaseCanvas, tpl, { mode: state.backDetected ? 'sheet' : 'manual' });
+    state.backAdjust = Object.assign({ dx: 0, dy: 0, scale: 1, rot: 0, brightness: 200, contrast: 100 }, state.backAdjust, { mode: state.backDetected ? 'sheet' : 'manual' });
+    var a = state.backAdjust;
+    ['Dx', 'Dy', 'Scale', 'Rot', 'Brightness', 'Contrast'].forEach(function (key) {
+      var prop = key.charAt(0).toLowerCase() + key.slice(1);
+      document.getElementById('backAdj' + key).value = a[prop];
+      document.getElementById('backVal' + key).textContent = key === 'Brightness' || key === 'Contrast' ? a[prop] + '%' : key === 'Rot' ? a[prop] + '°' : Number(a[prop]).toFixed(2);
+    });
+    var ocrCanvas = NebosvodCapture.renderStarCutout(backBaseCanvas, tpl, a);
+    adjustLight(ocrCanvas, a);
     if (state.backRotation) ocrCanvas = NebosvodCapture.rotateCanvas(ocrCanvas, state.backRotation);
     state.backForOcr = ocrCanvas.toDataURL('image/png');
     document.getElementById('backPreviewImg').src = state.backForOcr;
   }
+
+  ['Dx', 'Dy', 'Scale', 'Rot', 'Brightness', 'Contrast'].forEach(function (key) {
+    var input = document.getElementById('backAdj' + key);
+    input.addEventListener('input', function () {
+      var prop = key.charAt(0).toLowerCase() + key.slice(1);
+      state.backAdjust[prop] = Number(input.value);
+      renderBackPreview();
+    });
+    input.addEventListener('change', saveDraft);
+  });
+  document.getElementById('backResetCropBtn').onclick = function () {
+    state.backAdjust = { dx: 0, dy: 0, scale: 1, rot: 0, brightness: 200, contrast: 100 };
+    state.backRotation = 0;
+    renderBackPreview();
+    saveDraft();
+  };
 
   document.getElementById('backCam').addEventListener('change', function (e) { handleBackFile(e.target.files[0]); e.target.value = ''; });
   document.getElementById('backGallery').addEventListener('change', function (e) { handleBackFile(e.target.files[0]); e.target.value = ''; });
@@ -736,138 +709,23 @@
     saveDraft();
   };
   document.getElementById('backTo1Btn').onclick = function () { goStep(1); };
-  document.getElementById('skipOcrBtn').onclick = function () {
-    document.getElementById('ocrSideImg').src = state.backForOcr || state.backOriginal;
-    document.getElementById('ocrStatusText').textContent = 'Заполните ответы вручную или выберите модель распознавания.';
-    goStep(3);
-  };
-
-  // ── Шаг 3: распознавание выбранной моделью ───────────────────────────────
-  async function executeOcr(model) {
-    if (currentStep === 3) syncAnswersFromInputs();
-    goStep(3);
-    document.getElementById('ocrSideImg').src = state.backForOcr || state.backOriginal;
-    var status = document.getElementById('ocrStatusText');
-    var buttons = document.querySelectorAll('.ocr-model-btn');
-    var fields = document.querySelectorAll('#step3 input, #step3 textarea');
-    var confirm = document.getElementById('confirmAnswersBtn');
-    var backButton = document.getElementById('backTo2Btn');
-    buttons.forEach(function (btn) { btn.disabled = true; });
-    fields.forEach(function (field) { field.readOnly = true; });
-    confirm.disabled = true;
-    backButton.disabled = true;
-    var modelName = model === 'google/gemini-2.5-flash-lite' ? 'Модель 1' : model === 'openai/gpt-4o-mini' ? 'Модель 2' : 'Модель 3';
-    status.textContent = modelName + ' получает фотографию и распознаёт текст. Это может занять до 30 секунд…';
-    try {
-      var resp = await fetch('/api/ocr', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skyId: SKY_ID, image: state.backForOcr || state.backOriginal, model: model })
-      });
-      status.textContent = modelName + ' обработала фотографию. Подготавливаем ответы…';
-      var data = await resp.json();
-      if (!resp.ok || !data.ok) throw new Error(data.reason || data.error || 'Модель не ответила');
-      state.ocrMeta = { provider: data.provider || 'polza', model: data.model || model };
-      if (data.name) state.name = data.name;
-      Object.keys(data.answers || {}).forEach(function (key) {
-        if (data.answers[key]) state.answers[key] = data.answers[key];
-      });
-      applyAnswersToInputs();
-      status.textContent = modelName + ' распознала текст. Проверьте ответы или попробуйте другую модель.';
-      saveDraft();
-    } catch (ex) {
-      status.textContent = modelName + ': ' + (ex.message === 'Failed to fetch' ? 'Не удалось связаться с сервером.' : ex.message) + ' Можно попробовать другую модель или заполнить ответы вручную.';
-    } finally {
-      buttons.forEach(function (btn) { btn.disabled = false; });
-      fields.forEach(function (field) { field.readOnly = false; });
-      confirm.disabled = false;
-      backButton.disabled = false;
-    }
-  }
-
-  document.querySelectorAll('.ocr-model-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () { executeOcr(btn.dataset.model); });
-  });
-
-  document.getElementById('ocrPhotoBox').onclick = function () {
-    this.classList.toggle('zoomed');
-  };
-
-  function applyAnswersToInputs() {
-    document.getElementById('ansName').value = state.name || '';
-    document.getElementById('ansGame').value = state.answers.game || '';
-    document.getElementById('ansMovie').value = state.answers.movie || '';
-    document.getElementById('ansMusic').value = state.answers.music || '';
-    document.getElementById('ansHobby').value = state.answers.hobby || '';
-    document.getElementById('ansDream').value = state.answers.dream || '';
-    document.getElementById('ansTalent').value = state.answers.talent || '';
-  }
-
-  function syncAnswersFromInputs() {
-    state.name = document.getElementById('ansName').value.trim();
-    state.answers = {
-      game: document.getElementById('ansGame').value.trim(),
-      movie: document.getElementById('ansMovie').value.trim(),
-      music: document.getElementById('ansMusic').value.trim(),
-      hobby: document.getElementById('ansHobby').value.trim(),
-      dream: document.getElementById('ansDream').value.trim(),
-      talent: document.getElementById('ansTalent').value.trim()
-    };
-  }
-
-  ['ansName', 'ansGame', 'ansMovie', 'ansMusic', 'ansHobby', 'ansDream', 'ansTalent'].forEach(function (id) {
-    document.getElementById(id).addEventListener('change', saveDraft);
-  });
-
-  document.getElementById('backTo2Btn').onclick = function () { goStep(2); };
-  document.getElementById('confirmAnswersBtn').onclick = function () {
-    syncAnswersFromInputs();
-    var err = document.getElementById('step3Err');
-    err.textContent = '';
-    if (!state.name) {
-      err.textContent = 'Пожалуйста, укажите имя ребёнка.';
-      document.getElementById('ansName').focus();
-      return;
-    }
+  document.getElementById('previewBtn').onclick = function () {
     renderFinalPreview();
-    goStep(4);
+    goStep(3);
     saveDraft();
   };
 
-  // ── Шаг 4: предпросмотр 3D-поворота и сохранение на сервер ────────────────
   var miniFlipper = document.getElementById('miniFlipper');
   miniFlipper.addEventListener('click', function () { miniFlipper.classList.toggle('flipped'); });
   miniFlipper.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); miniFlipper.classList.toggle('flipped'); } });
-
   function renderFinalPreview() {
     miniFlipper.classList.remove('flipped');
     document.getElementById('previewFinalStar').src = state.frontCutout;
-    document.getElementById('previewBackName').textContent = state.name.trim().replace(/\s+/, '\n');
-
-    var qs = [
-      ['1. Любимая игра', state.answers.game],
-      ['2. Фильм или мультфильм', state.answers.movie],
-      ['3. Любимая музыка', state.answers.music],
-      ['4. В свободное время', state.answers.hobby],
-      ['5. Мечта отправиться', state.answers.dream],
-      ['6. Получается хорошо', state.answers.talent]
-    ];
-    var box = document.getElementById('previewAnswersList');
-    box.innerHTML = '';
-    qs.forEach(function (pair) {
-      var d = document.createElement('div');
-      d.className = 'star-answer';
-      var b = document.createElement('b');
-      b.textContent = pair[0];
-      var s = document.createElement('span');
-      s.textContent = pair[1] || '—';
-      d.appendChild(b);
-      d.appendChild(s);
-      box.appendChild(d);
-    });
+    document.getElementById('previewBackStar').src = state.backForOcr;
   }
+  document.getElementById('backTo3Btn').onclick = function () { goStep(2); };
 
-  document.getElementById('backTo3Btn').onclick = function () { goStep(3); };
+  document.getElementById('photoName').addEventListener('change', saveDraft);
 
   document.getElementById('publishBtn').onclick = async function () {
     var btn = this;
@@ -881,13 +739,12 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: state.name,
+          name: document.getElementById('photoName').value.trim() || 'Звезда',
           template: state.templateId,
           frontCutout: state.frontCutout,
           frontOriginal: state.frontOriginal,
           backOriginal: state.backOriginal,
-          answers: state.answers,
-          ocrMeta: state.ocrMeta
+          backCutout: state.backForOcr
         })
       });
       var rawText = await resp.text();
@@ -895,7 +752,7 @@
       try { data = JSON.parse(rawText); } catch {}
       if (!resp.ok) throw new Error(data.error || ('Ошибка сервера ' + resp.status));
       await clearDraft();
-      goStep(5);
+      goStep(4);
     } catch (ex) {
       err.textContent = ex.message;
       btn.disabled = false;

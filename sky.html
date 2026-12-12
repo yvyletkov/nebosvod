@@ -2,11 +2,11 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>НЕБОСВОД</title>
 <link rel="stylesheet" href="/assets/ui.css">
-<link rel="stylesheet" href="/assets/star.css?v=2">
+<link rel="stylesheet" href="/assets/star.css?v=3">
 <style>
   html, body {
     width: 100%;
@@ -18,6 +18,8 @@
     inset: 0;
     z-index: 1;
     background:
+      radial-gradient(ellipse at 18% 28%, rgba(22, 126, 181, 0.32), transparent 40%),
+      radial-gradient(ellipse at 78% 24%, rgba(153, 66, 203, 0.25), transparent 36%),
       radial-gradient(1200px 800px at 20% 15%, rgba(30, 58, 138, 0.36), transparent 62%),
       radial-gradient(900px 700px at 82% 80%, rgba(76, 29, 149, 0.25), transparent 58%),
       radial-gradient(circle at 50% 50%, #08122b 0%, #030714 100%);
@@ -271,7 +273,11 @@
     background: rgba(3, 7, 20, 0.78);
     backdrop-filter: blur(10px);
   }
-  .stage-overlay.on { display: flex; }
+  .stage-overlay.on { display: flex; animation: stage-reveal .4s ease both; }
+  .stage-overlay.on .stage-shell { animation: star-reveal .48s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes stage-reveal { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes star-reveal { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .stage-overlay.on, .stage-overlay.on .stage-shell { animation: none; } }
 
   .stage-shell {
     width: 100%;
@@ -617,7 +623,7 @@
       <input class="search-input" id="searchInput" placeholder="Найди свою звезду..." autocomplete="off">
       <div class="glass-panel search-drop" id="searchDrop"></div>
     </div>
-    <button type="button" class="btn" id="constellationsBtn">✦ Созвездия совпадений</button>
+    <button type="button" class="btn" id="constellationsBtn" style="display:none">✦ Созвездия совпадений</button>
     <a class="btn btn-primary" id="addStarLink" href="#">+ Добавить свою звезду</a>
   </div>
 </header>
@@ -687,9 +693,11 @@
             <path d="M 351.16 66.17 L 367.92 89.07 L 383.50 107.65 L 400.53 124.97 L 417.72 139.74 L 437.88 154.40 L 457.23 166.17 L 478.99 177.02 L 501.47 186.11 L 528.42 194.95 L 547.62 204.04 L 562.27 214.92 L 571.21 226.70 L 576.00 241.42 L 575.69 256.23 L 570.22 273.63 L 560.05 292.27 L 543.45 315.27 L 530.59 335.86 L 519.37 357.41 L 510.65 378.31 L 502.95 402.02 L 497.73 424.06 L 494.14 448.08 L 492.44 472.28 L 492.35 500.63 L 489.63 521.72 L 483.81 539.00 L 475.34 551.18 L 462.85 560.26 L 448.67 564.53 L 430.43 564.72 L 409.53 560.79 L 382.54 552.10 L 359.01 546.26 L 335.03 542.24 L 312.46 540.39 L 287.54 540.39 L 264.97 542.24 L 240.99 546.26 L 217.46 552.10 L 190.47 560.79 L 169.57 564.72 L 151.33 564.53 L 137.15 560.26 L 124.66 551.18 L 116.19 539.00 L 110.37 521.72 L 107.65 500.63 L 107.56 472.28 L 105.86 448.08 L 102.27 424.06 L 97.05 402.02 L 89.35 378.31 L 80.63 357.41 L 69.41 335.86 L 56.55 315.27 L 39.95 292.27 L 29.78 273.63 L 24.31 256.23 L 24.00 241.42 L 28.79 226.70 L 37.73 214.92 L 52.38 204.04 L 71.58 194.95 L 98.53 186.11 L 121.01 177.02 L 142.77 166.17 L 162.12 154.40 L 182.28 139.74 L 199.47 124.97 L 216.50 107.65 L 232.08 89.07 L 248.84 66.17 L 263.43 50.71 L 278.27 40.17 L 292.27 35.28 L 307.73 35.28 L 321.73 40.17 L 336.57 50.71 Z"
                   fill="url(#starBackGrad)" stroke="url(#starGoldStroke)" stroke-width="4" stroke-linejoin="round"/>
           </svg>
+<img id="backStarPhoto" alt="Обратная сторона звезды" style="display:none;width:100%;height:100%;object-fit:contain;position:absolute;inset:0">
 <div class="star-content"><div class="star-heading"><h3 id="backName"></h3><div id="backYear" class="back-year"></div></div><div class="star-answers" id="backScroll"></div></div></div>
     </div></div>
     <div class="star-hint"><span id="frontName"></span> · Нажмите на звезду, чтобы повернуть</div>
+    <details id="photoDetails" style="display:none;max-height:22vh;overflow:auto;width:min(100%,440px);padding:10px 14px;border-radius:12px;background:#0b1432"><summary>Ответы и звёздный след</summary><div id="photoDetailsContent"></div></details>
 
     <div class="stage-bar">
       <div style="display:flex;gap:8px">
@@ -760,7 +768,7 @@
 <script src="/vendor/OrbitControls.js"></script>
 <script src="/vendor/qr.js"></script>
 <script src="/assets/interests.js"></script>
-<script src="/assets/cosmos.js"></script>
+<script src="/assets/cosmos.js?v=5"></script>
 <script>
 (function () {
   var m = /^\/s\/([abcdefghjkmnpqrstuvwxyz23456789]{10})/.exec(location.pathname);
@@ -910,8 +918,7 @@
       btn.onclick = function () {
         searchDrop.classList.remove('on');
         searchInput.value = s.name;
-        cosmos.flyToStar(s.id);
-        setTimeout(function () { openStarById(s.id); }, 450);
+        openStarById(s.id);
       };
       searchDrop.appendChild(btn);
     });
@@ -1024,8 +1031,7 @@
     var sow = skyMeta && skyMeta.starOfWeek;
     if (!sow) return;
     if (sow.revealed) {
-      cosmos.flyToStar(sow.starId);
-      setTimeout(function () { openStarById(sow.starId); }, 420);
+      openStarById(sow.starId);
       return;
     }
     var qObj = QUESTIONS.find(function (q) { return q.key === sow.questionKey; });
@@ -1046,8 +1052,7 @@
           status.innerHTML = '<span style="color:var(--ok);font-weight:700">Верно! Это звезда ' + escapeHtml(st.name) + '! ★</span>';
           setTimeout(function () {
             weekModal.classList.remove('on');
-            cosmos.flyToStar(st.id);
-            setTimeout(function () { openStarById(st.id); }, 450);
+            openStarById(st.id);
           }, 900);
         } else {
           status.innerHTML = '<span style="color:var(--gold)">Почти! У ' + escapeHtml(st.name) + ' другой факт — попробуйте ещё.</span>';
@@ -1068,7 +1073,10 @@
   function openStarById(id) {
     var idx = stars.findIndex(function (s) { return s.id === id; });
     if (idx === -1) return;
-    openStarAt(idx);
+    cosmos.flyToStar(id, function () {
+      var current = stars.findIndex(function (s) { return s.id === id; });
+      if (current !== -1) openStarAt(current);
+    });
   }
 
   function openStarAt(idx) {
@@ -1080,6 +1088,12 @@
     document.getElementById('frontStarImg').src = star.frontCutoutUrl || star.frontOriginalUrl || '';
     document.getElementById('frontName').textContent = star.name;
 
+    var backPhoto = document.getElementById('backStarPhoto');
+    var backPhotoUrl = star.backCutoutUrl || (star.ocrMeta && star.ocrMeta.provider === 'photo' ? star.backOriginalUrl : '');
+    backPhoto.style.display = backPhotoUrl ? 'block' : 'none';
+    if (backPhotoUrl) backPhoto.src = backPhotoUrl;
+    document.querySelector('#cardFlipper .star-art').style.display = backPhotoUrl ? 'none' : '';
+    document.querySelector('#cardFlipper .star-content').style.display = backPhotoUrl ? 'none' : '';
     document.getElementById('backName').textContent = star.name.trim().replace(/\s+/, '\n');
     document.getElementById('backYear').textContent = 'Учебный год ' + (star.schoolYear || skyMeta.schoolYear);
 
@@ -1107,6 +1121,11 @@
       scroll.appendChild(tb);
     }
 
+    var details = document.getElementById('photoDetails');
+    var hasDetails = QUESTIONS.some(function (q) { return star.answers && star.answers[q.key]; }) || (star.trail && star.trail.length);
+    details.style.display = backPhotoUrl && hasDetails ? '' : 'none';
+    details.open = false;
+    document.getElementById('photoDetailsContent').innerHTML = scroll.innerHTML;
     document.getElementById('origFrontImg').src = star.frontOriginalUrl || '';
     document.getElementById('origBackImg').src = star.backOriginalUrl || '';
 
@@ -1120,7 +1139,7 @@
   flipper.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFlip(); } });
   document.getElementById('closeStageBtn').onclick = function () {
     flipper.classList.remove('flipped');
-    setTimeout(function () { stageOverlay.classList.remove('on'); }, 180);
+    setTimeout(function () { stageOverlay.classList.remove('on'); cosmos.resetCamera(); }, 180);
   };
   document.getElementById('prevStarBtn').onclick = function () {
     if (stars.length) openStarAt(activeStarIndex - 1);
