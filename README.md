@@ -61,8 +61,4 @@ npm run pdf         # собирает единый PDF assets/templates/fat-sta
 
 ## Деплой
 
-- **Бесплатно и надёжно (Render Free + Supabase):**
-  1. В Supabase откройте **SQL Editor** и выполните [supabase/schema.sql](supabase/schema.sql) (создаст таблицы `skies`, `stars` и приватный бакет `nebosvod`).
-  2. На **Render.com** создайте Web Service из этого репозитория (или через Blueprint `render.yaml`) и задайте переменные: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `POLZA_API_KEY`.
-- **Docker + Traefik:** `docker compose -f docker-compose.prod.yml --env-file .env up -d --build`
-- **Fly.io:** настроен `fly.toml` с постоянным томом `/app/data`.
+Действующий production размещён в Яндекс Облаке. Инструкции по публикации, проверке и откату: [docs/deploy.md](docs/deploy.md).
