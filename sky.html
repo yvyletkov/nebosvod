@@ -614,12 +614,12 @@
       <input class="search-input" id="searchInput" placeholder="Найди свою звезду..." autocomplete="off">
       <div class="glass-panel search-drop" id="searchDrop"></div>
     </div>
-    <button type="button" class="btn" id="constellationsBtn" style="display:none">✦ Созвездия совпадений</button>
+    <button type="button" class="btn" id="constellationsBtn" hidden style="display:none">✦ Созвездия совпадений</button>
     <a class="btn btn-primary" id="addStarLink" href="#">+ Добавить свою звезду</a>
   </div>
 </header>
 
-<aside class="glass-panel drawer" id="constellationsDrawer">
+<aside class="glass-panel drawer" id="constellationsDrawer" hidden style="display:none">
   <div class="drawer-head">
     <h2>Созвездия совпадений</h2>
     <button type="button" class="btn btn-sm" id="closeDrawerBtn">✕</button>
@@ -759,7 +759,7 @@
 <script src="/vendor/OrbitControls.js"></script>
 <script src="/vendor/qr.js"></script>
 <script src="/assets/interests.js"></script>
-<script src="/assets/cosmos.js?v=5"></script>
+<script src="/assets/cosmos.js?v=6"></script>
 <script>
 (function () {
   var m = /^\/s\/([abcdefghjkmnpqrstuvwxyz23456789]{10})/.exec(location.pathname);
@@ -920,89 +920,10 @@
     if (!e.target.closest('.search-wrap')) searchDrop.classList.remove('on');
   });
 
-  // ── «Созвездия совпадений» ────────────────────────────────────────────────
+  // ── «Созвездия совпадений» (скрыто) ───────────────────────────────────────
   var drawer = document.getElementById('constellationsDrawer');
-  document.getElementById('constellationsBtn').onclick = function () {
-    drawer.classList.toggle('on');
-    if (drawer.classList.contains('on')) loadSemanticClusters();
-  };
-  document.getElementById('closeDrawerBtn').onclick = function () {
-    drawer.classList.remove('on');
-  };
-  document.getElementById('clearClusterBtn').onclick = function () {
-    activeClusterId = null;
-    cosmos.setHighlightedCluster(null);
-    renderClusters();
-  };
-
-  async function loadSemanticClusters() {
-    if (stars.length < 2 || semanticState === 'loading' || semanticState === 'ready') return;
-    var requestKey = semanticKey;
-    semanticState = 'loading';
-    renderClusters();
-    try {
-      var response = await fetch('/api/s/' + SKY_ID + '/constellations?year=' + encodeURIComponent(currentYearFilter));
-      var data = await response.json();
-      if (!response.ok || !data.ok || !Array.isArray(data.groups)) throw new Error('unavailable');
-      if (requestKey !== semanticKey) return;
-      semanticGroups = data.groups;
-      semanticCache.set(requestKey, semanticGroups);
-      semanticState = 'ready';
-      activeClusterId = null;
-      cosmos.setHighlightedCluster(null);
-    } catch (e) {
-      if (requestKey !== semanticKey) return;
-      semanticState = 'error';
-    }
-    renderClusters();
-  }
-  document.getElementById('retryConstellationsBtn').onclick = function () {
-    semanticState = 'idle';
-    loadSemanticClusters();
-  };
-
-  function renderClusters() {
-    var listEl = document.getElementById('clustersList');
-    var clearBtn = document.getElementById('clearClusterBtn');
-    clearBtn.style.display = activeClusterId ? '' : 'none';
-
-    var status = document.getElementById('constellationsStatus');
-    var retry = document.getElementById('retryConstellationsBtn');
-    retry.style.display = semanticState === 'error' ? '' : 'none';
-    var loading = skyLoading || semanticState === 'loading';
-    status.classList.toggle('loading', loading);
-    status.textContent = skyLoading ? 'Загружаем звёзды класса…' : semanticState === 'loading' ? 'Ищем общие интересы с помощью ИИ. Обычно это занимает несколько секунд.' : stars.length < 2 ? '' : semanticState === 'ready' ? 'Похожие интересы найдены с помощью ИИ. Возможны неточности.' : semanticState === 'error' ? 'Смысловой поиск сейчас недоступен. Показаны совпадения по словам.' : '';
-    listEl.setAttribute('aria-busy', loading ? 'true' : 'false');
-    if (loading) { listEl.innerHTML = ''; return; }
-    var clusters = semanticGroups || NebosvodInterests.findConstellations(stars);
-    listEl.innerHTML = '';
-    if (!clusters.length) {
-      listEl.innerHTML = '<div style="font-size:13px;color:var(--muted);padding:10px 0">Пока недостаточно совпадений. Когда в классе появится больше звёзд с похожими играми, фильмами, музыкой или увлечениями — здесь появятся созвездия!</div>';
-      return;
-    }
-
-    clusters.forEach(function (c) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cluster-btn' + (activeClusterId === c.id ? ' active' : '');
-      btn.innerHTML =
-        '<div class="cluster-top"><span>✦ ' + escapeHtml(c.label) + '</span><span>' + c.starIds.length + ' зв.</span></div>' +
-        '<div class="cluster-cat">' + escapeHtml(c.categoryLabel) + '</div>' +
-        '<div class="cluster-names">' + escapeHtml(c.starNames.join(', ')) + '</div>';
-      btn.onclick = function () {
-        if (activeClusterId === c.id) {
-          activeClusterId = null;
-          cosmos.setHighlightedCluster(null);
-        } else {
-          activeClusterId = c.id;
-          cosmos.setHighlightedCluster(c.starIds);
-          showToast('Зажглось созвездие: ' + c.label);
-        }
-        renderClusters();
-      };
-      listEl.appendChild(btn);
-    });
-  }
+  function loadSemanticClusters() {}
+  function renderClusters() {}
 
   // ── «Звезда недели» ───────────────────────────────────────────────────────
   function renderWeekBanner() {

@@ -341,75 +341,10 @@
 
     function rebuildConstellationLines() {
       clearGroup(linesGroup);
-
-      // Если выбрано конкретное созвездие совпадений — соединяем его яркой золотисто-голубой нитью
-      if (highlightedIds && highlightedIds.size >= 2) {
-        var pts = [];
-        highlightedIds.forEach(function (id) {
-          var node = starNodes.get(id);
-          if (node) pts.push({ id: id, pos: node.basePos });
-        });
-        if (pts.length >= 2) {
-          // Упорядочиваем по ближайшему соседу, чтобы получилась красивая ломаная созвездия
-          var ordered = [pts[0]];
-          var used = new Set([pts[0].id]);
-          while (ordered.length < pts.length) {
-            var cur = ordered[ordered.length - 1];
-            var best = null;
-            var bestD = Infinity;
-            for (var i = 0; i < pts.length; i++) {
-              if (used.has(pts[i].id)) continue;
-              var d = cur.pos.distanceTo(pts[i].pos);
-              if (d < bestD) { bestD = d; best = pts[i]; }
-            }
-            if (!best) break;
-            used.add(best.id);
-            ordered.push(best);
-          }
-
-          var lineGeo = new THREE.BufferGeometry().setFromPoints(ordered.map(function (o) { return o.pos; }));
-          var lineMat = new THREE.LineBasicMaterial({
-            color: 0x7dd3fc,
-            transparent: true,
-            opacity: 0.85,
-            blending: THREE.AdditiveBlending
-          });
-          linesGroup.add(new THREE.Line(lineGeo, lineMat));
-        }
-      } else if (starNodes.size >= 2) {
-        // Тончайшие декоративные линии созвездия класса (ближайшие соседи)
-        var arr = Array.from(starNodes.values());
-        var segPts = [];
-        arr.forEach(function (a, i) {
-          var nearest = null;
-          var bestDist = Infinity;
-          arr.forEach(function (b, j) {
-            if (i === j) return;
-            var d = a.basePos.distanceTo(b.basePos);
-            if (d < bestDist && d < 16) { bestDist = d; nearest = b; }
-          });
-          if (nearest) {
-            segPts.push(a.basePos, nearest.basePos);
-          }
-        });
-        if (segPts.length) {
-          var baseGeo = new THREE.BufferGeometry().setFromPoints(segPts);
-          var baseMat = new THREE.LineBasicMaterial({
-            color: 0x60a5fa,
-            transparent: true,
-            opacity: 0.16,
-            blending: THREE.AdditiveBlending
-          });
-          linesGroup.add(new THREE.LineSegments(baseGeo, baseMat));
-        }
-      }
-
-      // Применяем мягкое приглушение к звёздам вне выбранного созвездия
       starNodes.forEach(function (node, id) {
-        var active = !highlightedIds || highlightedIds.has(id);
-        node.mesh.material.opacity = active ? 1.0 : 0.22;
-        node.label.material.opacity = active ? 0.95 : 0.25;
-        node.aura.material.opacity = active ? (id === starOfWeekId ? 0.95 : 0.62) : 0.08;
+        node.mesh.material.opacity = 1.0;
+        node.label.material.opacity = 0.95;
+        node.aura.material.opacity = id === starOfWeekId ? 0.95 : 0.62;
       });
     }
 
