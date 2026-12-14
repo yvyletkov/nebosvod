@@ -335,19 +335,6 @@ function buildFatStarPair(frontMarkers, backMarkers) {
 </svg>
 `;
 
-  const insideQuestions = [
-    { q: '1. Любимая игра:', y: 112, x0: 54, x1: 156 },
-    { q: '2. Любимый фильм / мультфильм:', y: 129, x0: 52, x1: 158 },
-    { q: '3. Любимая музыка:', y: 146, x0: 52, x1: 158 },
-    { q: '4. Чем люблю заниматься:', y: 163, x0: 55, x1: 155 },
-    { q: '5. Куда мечтаю отправиться:', y: 180, x0: 58, x1: 152 },
-    { q: '6. Что получается лучше всего:', y: 197, x0: 62, x1: 148 }
-  ];
-
-  const insideSvg = insideQuestions.map((item) => `
-  <text x="105" y="${item.y}" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.3" font-weight="600" fill="#1e293b">${item.q}</text>
-  <line x1="${item.x0}" y1="${item.y + 8.5}" x2="${item.x1}" y2="${item.y + 8.5}" stroke="#cbd5e1" stroke-width="0.45"/>`).join('');
-
   const backSvg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET.w} ${SHEET.h}" width="${SHEET.w}mm" height="${SHEET.h}mm">
   <rect width="${SHEET.w}" height="${SHEET.h}" fill="#ffffff"/>
@@ -355,25 +342,11 @@ function buildFatStarPair(frontMarkers, backMarkers) {
   <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД</text>
   <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.2" fill="#64748b">Обратная сторона</text>
   <path d="${d}" fill="none" stroke="#94a3b8" stroke-width="1.15" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
-  <text x="105" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.8" font-weight="700" fill="#0f172a">Имя:</text>
-  <line x1="76" y1="100" x2="134" y2="100" stroke="#94a3b8" stroke-width="0.45"/>
-  ${insideSvg}
   <text x="105" y="280" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="2.8" fill="#94a3b8">Все 4 чёрных квадрата должны быть целиком в кадре</text>
 </svg>
 `;
 
-  const backBlankSvg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SHEET.w} ${SHEET.h}" width="${SHEET.w}mm" height="${SHEET.h}mm">
-  <rect width="${SHEET.w}" height="${SHEET.h}" fill="#ffffff"/>
-  ${backCorners}
-  <text x="105" y="18" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="6.0" font-weight="700" fill="#334155" letter-spacing="1.2">НЕБОСВОД</text>
-  <text x="105" y="24.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="3.2" fill="#64748b">Обратная сторона</text>
-  <path d="${d}" fill="none" stroke="#94a3b8" stroke-width="1.15" stroke-dasharray="3.2,2.0" stroke-linejoin="round"/>
-  <text x="105" y="280" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="2.8" fill="#94a3b8">Все 4 чёрных квадрата должны быть целиком в кадре</text>
-</svg>
-`;
-
-  return { fatContour, frontSvg, backSvg, backBlankSvg };
+  return { fatContour, frontSvg, backSvg };
 }
 
 function main() {
@@ -429,7 +402,6 @@ function main() {
   };
   const fat = buildFatStarPair(fatFrontMarkers, fatBackMarkers);
   fs.writeFileSync(path.join(OUT, 'fat-star-front.svg'), fat.frontSvg, 'utf8');
-  fs.writeFileSync(path.join(OUT, 'fat-star-back-blank.svg'), fat.backBlankSvg, 'utf8');
   fs.writeFileSync(path.join(OUT, 'fat-star-back.svg'), fat.backSvg, 'utf8');
   const fatBbox = bboxOf(fat.fatContour);
   manifest.templates.push(
@@ -445,21 +417,10 @@ function main() {
       bboxMM: fatBbox
     },
     {
-      id: 'fat-star-back-blank',
-      variant: 2,
-      side: 'back',
-      title: 'Оборот — без анкеты (с метками)',
-      subtitle: 'Чистая обратная сторона звезды для свободного рисования или записей',
-      svgUrl: '/assets/templates/fat-star-back-blank.svg',
-      markers: fatBackMarkers,
-      contourMM: fat.fatContour,
-      bboxMM: fatBbox
-    },
-    {
       id: 'fat-star-back',
       variant: 2,
       side: 'back',
-      title: 'Оборот — с анкетой (с метками)',
+      title: 'Оборот (с метками)',
       subtitle: 'Совмещается с лицевой стороной при двусторонней печати',
       svgUrl: '/assets/templates/fat-star-back.svg',
       markers: fatBackMarkers,

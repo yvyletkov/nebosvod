@@ -287,7 +287,6 @@ async function handleRequest(req, res) {
       if (pathname === '/print.html') return sendFile(res, path.join(ROOT, 'print.html'));
       if (pathname === '/zvezdy.pdf') return sendFile(res, path.join(ROOT, 'assets', 'templates', 'zvezdy.pdf'), 'public, max-age=3600');
       if (pathname === '/fat-star.pdf') return sendFile(res, path.join(ROOT, 'assets', 'templates', 'fat-star.pdf'), 'public, max-age=3600');
-      if (pathname === '/fat-star-blank.pdf') return sendFile(res, path.join(ROOT, 'assets', 'templates', 'fat-star-blank.pdf'), 'public, max-age=3600');
 
       const mSkyPage = /^\/s\/([abcdefghjkmnpqrstuvwxyz23456789]{10})(?:\/(capture|admin))?\/?$/.exec(pathname);
       if (mSkyPage) {
