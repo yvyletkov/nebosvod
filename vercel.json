@@ -10,7 +10,8 @@
     { "source": "/s/:id/admin", "destination": "/admin.html" },
     { "source": "/s/:id", "destination": "/sky.html" },
     { "source": "/zvezdy.pdf", "destination": "/assets/templates/zvezdy.pdf" },
-    { "source": "/fat-star.pdf", "destination": "/assets/templates/fat-star.pdf" }
+    { "source": "/fat-star.pdf", "destination": "/assets/templates/fat-star.pdf" },
+    { "source": "/fat-star-blank.pdf", "destination": "/assets/templates/fat-star-blank.pdf" }
   ],
   "headers": [
     {

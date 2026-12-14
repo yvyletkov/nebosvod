@@ -121,7 +121,8 @@
 <div class="top">
   <h1>Шаблоны звёзд «НЕБОСВОД» (A4)</h1>
   <a href="/" class="btn-ghost">На главную</a>
-  <a id="pdfBtn" href="/fat-star.pdf" download class="btn-pdf">Скачать PDF</a>
+  <a id="pdfBlankBtn" href="/fat-star-blank.pdf" download="nebosvod-zvezda-bez-ankety.pdf" class="btn-pdf">Скачать PDF (без анкеты)</a>
+  <a id="pdfBtn" href="/fat-star.pdf" download="nebosvod-dvustoronnyaya-zvezda.pdf" class="btn-pdf">Скачать PDF (с анкетой)</a>
   <button type="button" class="btn-primary" onclick="printVisible()">Распечатать шаблон</button>
 </div>
 
@@ -157,15 +158,21 @@ function renderVariant(v) {
   var note = document.getElementById('variantNote');
   pdfBtn.href = '/fat-star.pdf';
   pdfBtn.download = 'nebosvod-dvustoronnyaya-zvezda.pdf';
-  pdfBtn.textContent = 'Скачать PDF (2 стр., двусторонняя)';
+  pdfBtn.textContent = 'Скачать PDF (с анкетой)';
   note.innerHTML = '<strong>Как печатать:</strong> включите двустороннюю печать с переворотом по длинному краю и масштаб 100%. Сначала сфотографируйте обе стороны с четырьмя чёрными метками, затем вырежьте звезду по пунктиру.';
 
   var list = document.getElementById('list');
   list.innerHTML = '';
   if (!manifestData) return;
 
+  var pdfMode = Q.get('mode');
   manifestData.templates
-    .filter(function (tpl) { return (tpl.variant || 1) === v; })
+    .filter(function (tpl) {
+      if ((tpl.variant || 1) !== v) return false;
+      if (pdfMode === 'blank' && tpl.id === 'fat-star-back') return false;
+      if (pdfMode === 'form' && tpl.id === 'fat-star-back-blank') return false;
+      return true;
+    })
     .forEach(function (tpl) {
       var card = document.createElement('div');
       card.className = 'card';
@@ -178,7 +185,9 @@ function renderVariant(v) {
       h2.textContent = tpl.title;
       var badge = document.createElement('span');
       badge.className = 'badge' + (tpl.side === 'back' ? ' back' : '');
-      badge.textContent = tpl.side === 'back' ? 'Оборот (6 вопросов)' : 'Лицо';
+      badge.textContent = tpl.id === 'fat-star-back-blank'
+        ? 'Оборот (без анкеты)'
+        : (tpl.side === 'back' ? 'Оборот (6 вопросов)' : 'Лицо');
       h2.appendChild(badge);
       var sub = document.createElement('p');
       sub.textContent = tpl.subtitle;
