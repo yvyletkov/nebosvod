@@ -121,7 +121,7 @@
 <div class="top">
   <h1>Шаблоны звёзд «НЕБОСВОД» (A4)</h1>
   <a href="/" class="btn-ghost">На главную</a>
-  <a id="pdfBtn" href="/fat-star.pdf" download="nebosvod-dvustoronnyaya-zvezda.pdf" class="btn-pdf">Скачать PDF (2 стр., двусторонняя)</a>
+  <a id="pdfBtn" href="/fat-star.pdf?v=20261214" download="nebosvod-dvustoronnyaya-zvezda.pdf" class="btn-pdf">Скачать PDF (2 стр., двусторонняя)</a>
   <button type="button" class="btn-primary" onclick="printVisible()">Распечатать шаблон</button>
 </div>
 
@@ -155,7 +155,7 @@ function renderVariant(v) {
 
   var pdfBtn = document.getElementById('pdfBtn');
   var note = document.getElementById('variantNote');
-  pdfBtn.href = '/fat-star.pdf';
+  pdfBtn.href = '/fat-star.pdf?v=20261214';
   pdfBtn.download = 'nebosvod-dvustoronnyaya-zvezda.pdf';
   pdfBtn.textContent = 'Скачать PDF (2 стр., двусторонняя)';
   note.innerHTML = '<strong>Как печатать:</strong> включите двустороннюю печать с переворотом по длинному краю и масштаб 100%. Сначала сфотографируйте обе стороны с четырьмя чёрными метками, затем вырежьте звезду по пунктиру.';
@@ -196,7 +196,7 @@ function renderVariant(v) {
 
       var img = document.createElement('img');
       img.className = 'sheet';
-      img.src = tpl.svgUrl;
+      img.src = tpl.svgUrl + '?v=20261214';
       img.alt = tpl.title;
 
       card.appendChild(bar);
@@ -209,7 +209,7 @@ document.querySelectorAll('.tab-btn').forEach(function (b) {
   b.onclick = function () { renderVariant(Number(b.dataset.variant)); };
 });
 
-fetch('/assets/templates/manifest.json')
+fetch('/assets/templates/manifest.json?v=20261214')
   .then(function (r) { return r.json(); })
   .then(function (manifest) {
     manifestData = manifest;
